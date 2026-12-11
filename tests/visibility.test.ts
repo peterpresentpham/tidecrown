@@ -49,7 +49,8 @@ test('new games show the home area only, with independent vision per faction', (
   assert.equal(isVisible(s, 'player', '10,-4'), false);
   assert.equal(isVisible(s, 'enemy', '10,-4'), true);
   assert.equal(view.resources.enemy.gold, 0);
-  assert.deepEqual(view.technologies.enemy, []);
+  // Others' research stays hidden; only the shared root is common knowledge.
+  assert.deepEqual(view.technologies.enemy, ['tribe']);
 });
 test('movement reveals a new village at the edge of sight', () => {
   const before = createGame();
@@ -185,7 +186,7 @@ test('AI decisions do not depend on unseen opposing towns, units, stocks or rese
   b.serial += 50;
   b.cities.push({ ...b.cities[0], id: 'hidden-fort', tile: '-12,-5' });
   b.resources.player.gold = 9999;
-  b.technologies.player = ['basic_agriculture'];
+  b.technologies.player = ['tribe'];
   tileAt(b, '0,0').terrain = 'mountain';
   refreshKnowledge(b);
   assert.deepEqual(observe(a, 'enemy'), observe(b, 'enemy'));
@@ -213,7 +214,7 @@ test('observation is detached from mutable own and enemy world data', () => {
 });
 test('fog and last-seen data round-trip with research; old schemas are ignored', () => {
   let s = firstStep();
-  s = apply(s, { type: 'research', technology: 'basic_agriculture' });
+  s = apply(s, { type: 'research', technology: 'commerce' });
   s = round(s);
   assert.deepEqual(parseSave(JSON.stringify(s)), s);
   const old = { ...s, version: 3, knowledge: undefined };

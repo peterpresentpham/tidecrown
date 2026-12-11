@@ -38,6 +38,7 @@ import {
   FOUND_COST,
   foundingReason,
   improvementReason,
+  maxFort,
   previewAttack,
   reachable,
   recruitTiles,
@@ -58,6 +59,7 @@ import { World } from '../render/World';
 import { legalUnitTargets } from './actionReasons';
 import { runScheduledAIStep } from './aiTurnStep';
 import { CityPanel } from './CityPanel';
+import { fortOutlook } from './fortText';
 import { requiresConfirmation } from './interaction';
 import { NewGameSetup } from './NewGameSetup';
 import {
@@ -132,7 +134,7 @@ export function App() {
   );
   const [cityId, setCityId] = useState<string | null>(null);
   const [researchOpen, setResearchOpen] = useState(false);
-  const [technologyFocus, setTechnologyFocus] = useState<TechnologyId>('basic_agriculture');
+  const [technologyFocus, setTechnologyFocus] = useState<TechnologyId>('commerce');
   const [targetAction, setTargetAction] = useState<TargetAction | null>(null);
   // Id of the visible action event whose animation still holds the UI; null when idle.
   const [busyEvent, setBusyEvent] = useState<number | null>(null);
@@ -205,6 +207,11 @@ export function App() {
   const hoverPreview =
     hoverPlan?.preview ??
     (unit && hovered && yourTurn ? previewAttack(state, unit, hovered) : null);
+  const hoverCity = hovered ? cityAt(view, hovered) : undefined;
+  const hoverFort =
+    hoverPreview?.fortDamage && hoverCity
+      ? fortOutlook(hoverCity.fort, maxFort(hoverCity), hoverPreview.fortDamage)
+      : null;
   useEffect(() => {
     if (!attackPlan || restart || pageHidden || researchOpen || busyEvent !== null) return;
     if (view.event && finishedEvent.current !== view.event.id) return;
@@ -583,7 +590,7 @@ export function App() {
     setAttackPlan(null);
     started.current = true;
     setCanSave(true);
-    setTechnologyFocus('basic_agriculture');
+    setTechnologyFocus('commerce');
     setState(s);
     setSelectedId(s.units[0].id);
     setCityId(null);
@@ -872,7 +879,7 @@ export function App() {
             <Swords size={15} />
             {hoverPreview.capture
               ? 'Chọn để chiếm làng'
-              : `${hoverPlan?.path.length ? `Đi ${hoverPlan.path.length} ô rồi đánh · ` : ''}Gây ${hoverPreview.damage} HP${hoverPreview.fortDamage ? ` · Phá ${hoverPreview.fortDamage} công sự` : ''}${hoverPreview.retaliation ? ` · Phản kích ${hoverPreview.retaliation} HP` : ''}`}
+              : `${hoverPlan?.path.length ? `Đi ${hoverPlan.path.length} ô rồi đánh · ` : ''}${hoverPreview.damage ? `Gây ${hoverPreview.damage} HP` : ''}${hoverPreview.damage && hoverFort ? ' · ' : ''}${hoverFort ?? ''}${hoverPreview.retaliation ? ` · Phản kích ${hoverPreview.retaliation} HP` : ''}`}
           </>
         ) : (
           <>
@@ -897,7 +904,7 @@ export function App() {
                 ? `Công sự −${hoverPreview.fortDamage}`
                 : `HP ${unitAt(view, hovered!)?.hp} → ${hoverPreview.defenderHP}`}
             </span>
-            <small>Gây {hoverPreview.damage} HP</small>
+            <small>{hoverFort ?? `Gây ${hoverPreview.damage} HP`}</small>
           </div>
         </aside>
       )}

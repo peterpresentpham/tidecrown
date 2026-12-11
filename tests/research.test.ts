@@ -48,15 +48,15 @@ test('opening retains four resources, upkeep and the basic soldier', () => {
     net: { gold: 4, food: 1, wood: 0, stone: 2 },
   });
 });
-test('all 45 nodes can be researched in the same match, with no exclusive branch or doctrine', () => {
+test('all 24 nodes can be researched in the same match, with no exclusive branch or doctrine', () => {
   let s = rich();
-  assert.equal(Object.keys(TECHNOLOGIES).length, 45);
+  assert.equal(Object.keys(TECHNOLOGIES).length, 24);
   for (const id of Object.keys(TECHNOLOGIES) as TechnologyId[]) s = unlock(s, id);
-  assert.equal(s.technologies.player.length, 45);
+  assert.equal(s.technologies.player.length, 24);
   assert.ok(
-    s.technologies.player.includes('heavy_infantry') &&
-      s.technologies.player.includes('marksman') &&
-      s.technologies.player.includes('amphibious')
+    s.technologies.player.includes('steel') &&
+      s.technologies.player.includes('crossbows') &&
+      s.technologies.player.includes('heavy_warships')
   );
   assert.deepEqual(parseSave(JSON.stringify(s)), s);
 });
@@ -78,23 +78,25 @@ test('all 23 recruits are real definitions and locked by their technology', () =
 test('research pays once, rejects invalid/parallel commands atomically, and advances only on own turns', () => {
   let s = rich();
   const before = s.resources.player.gold;
-  s = apply(s, { type: 'research', technology: 'basic_agriculture' });
-  assert.equal(s.resources.player.gold, before - 5);
-  assert.equal(s.research.player?.remaining, 1);
+  s = apply(s, { type: 'research', technology: 'commerce' });
+  assert.equal(s.resources.player.gold, before - 6);
+  assert.equal(s.research.player?.remaining, 2);
   assert.equal(execute(s, { type: 'research', technology: 'basic_woodworking' }).state, s);
   const enemy = apply(s, { type: 'end' });
-  assert.equal(enemy.research.player?.remaining, 1);
-  s = apply(enemy, { type: 'end' });
+  assert.equal(enemy.research.player?.remaining, 2);
+  s = round(apply(enemy, { type: 'end' }));
   assert.equal(s.research.player, null);
-  assert.equal(execute(s, { type: 'research', technology: 'basic_agriculture' }).state, s);
+  assert.equal(execute(s, { type: 'research', technology: 'commerce' }).state, s);
+  // The root is known from the start and can never be bought again.
+  assert.ok(execute(s, { type: 'research', technology: 'tribe' }).error);
   assert.ok(execute(s, { type: 'research', technology: 'trebuchets' }).error);
 });
 test('research alone does not silently upgrade units; basic woodworking supplies its documented base wood', () => {
   let s = rich();
   const before = s.units[0].hp,
     net = income(s, 'player');
-  s = unlock(s, 'heavy_infantry');
-  s = unlock(s, 'marksman');
+  s = unlock(s, 'steel');
+  s = unlock(s, 'crossbows');
   assert.equal(s.units[0].type, 'clubman');
   assert.equal(s.units[0].hp, before);
   assert.deepEqual(income(s, 'player'), { ...net, wood: net.wood + 1 });
@@ -102,35 +104,39 @@ test('research alone does not silently upgrade units; basic woodworking supplies
   s = unlock(s, 'advanced_agriculture');
   assert.equal(upgradeCost(s, s.cities[0]).food, 40);
 });
-test('crossbows and siege have cross-branch prerequisite chains, not alternative locks', () => {
+test('each branch is a straight path from the root; learning one never pulls in another branch', () => {
   let s = rich();
   s = unlock(s, 'crossbows');
-  assert.ok(s.technologies.player.includes('advanced_woodworking'));
-  assert.ok(s.technologies.player.includes('basic_metalworking'));
+  assert.deepEqual([...s.technologies.player].sort(), [
+    'archery',
+    'basic_woodworking',
+    'crossbows',
+    'tribe',
+  ]);
   assert.equal(unitLockReason(s, 'player', 'crossbow'), null);
   assert.ok(unitLockReason(s, 'player', 'ballista'));
-  s = unlock(s, 'catapults');
-  assert.ok(researchReason(s, 'player', 'trebuchets'));
-  s = unlock(s, 'trebuchets');
-  assert.equal(s.technologies.player.includes('ballistas'), false);
+  s = unlock(s, 'siege');
+  assert.equal(unitLockReason(s, 'player', 'ballista'), null);
+  assert.equal(unitLockReason(s, 'player', 'catapult'), null);
+  assert.ok(researchReason(s, 'player', 'heavy_warships'));
 });
 test('facilities are enforced by the engine and research forecast uses current territory', () => {
-  let s = unlock(rich(), 'spearmen');
+  let s = unlock(rich(), 'basic_metalworking');
   const c = s.cities[0],
     to = recruitTiles(s, c)[0].id;
   assert.match(execute(s, { type: 'recruit', city: c.id, unitType: 'spear', to }).error!, /Lò rèn/);
   s = apply(s, { type: 'build', city: c.id, building: 'forge' });
   s = apply(s, { type: 'recruit', city: c.id, unitType: 'spear', to });
   assert.equal(s.units.at(-1)!.moves, 0);
-  const preview = researchPreview(s, 'player', 'basic_agriculture');
+  const preview = researchPreview(s, 'player', 'basic_woodworking');
   const next = structuredClone(s);
-  next.technologies.player.push('basic_agriculture');
+  next.technologies.player.push('basic_woodworking');
   assert.deepEqual(preview.after, income(next, 'player'));
 });
 test('economy buildings coexist and technologies unlock tangible construction', () => {
   let s = unlock(rich(), 'commerce');
   s = unlock(s, 'basic_woodworking');
-  s = unlock(s, 'granary');
+  s = unlock(s, 'advanced_agriculture');
   const before = income(s, 'player');
   s = apply(s, { type: 'build', city: 'c1', building: 'farm' });
   s = round(s);
@@ -142,8 +148,8 @@ test('economy buildings coexist and technologies unlock tangible construction', 
   assert.equal(income(s, 'player').gold, before.gold + 4);
 });
 test('research and complete branch combinations persist without another payment', () => {
-  let s = unlock(rich(), 'heavy_infantry');
-  s = unlock(s, 'marksman');
+  let s = unlock(rich(), 'steel');
+  s = unlock(s, 'crossbows');
   s = apply(s, { type: 'research', technology: 'recon' });
   const saved = parseSave(JSON.stringify(s));
   assert.deepEqual(saved, s);
@@ -157,8 +163,11 @@ test('invalid saves are rejected but full tree combinations are accepted', () =>
   s.resources.player.gold = -1;
   assert.equal(parseSave(JSON.stringify(s)), null);
   const t = rich();
-  t.technologies.player = ['marksman'];
+  t.technologies.player = ['tribe', 'crossbows'];
   assert.equal(parseSave(JSON.stringify(t)), null);
+  const u = rich();
+  u.technologies.player = [];
+  assert.equal(parseSave(JSON.stringify(u)), null);
 });
 test('AI develops facilities and legal mixed armies over a campaign', () => {
   let s = createClassicGame();
@@ -192,27 +201,19 @@ test('corrupt browser saves are backed up or overwriting is disabled', () => {
   assert.equal(blocked.canSave, false);
 });
 
-test('military paths require relevant skills instead of unrelated unit branches', () => {
+test('military paths only need their own branch, and every unit needs at most one building', () => {
   const ancestors = (id: TechnologyId): TechnologyId[] =>
     TECHNOLOGIES[id].requires.flatMap((req) => [req, ...ancestors(req)]);
-  const exclusions: Partial<Record<TechnologyId, TechnologyId[]>> = {
-    mounted_archery: ['rangers', 'forestry', 'recon'],
-    knights: ['swords', 'spearmen', 'recon'],
-    paladins: ['heavy_infantry'],
-    swords: ['spearmen'],
-    advanced_woodworking: ['forestry'],
-    engineering: ['siege', 'siege_logistics', 'walls'],
-    irrigation: ['siege', 'spearmen'],
-    roads: ['commerce'],
-  };
-  for (const [id, unrelated] of Object.entries(exclusions))
-    for (const req of unrelated)
-      assert.ok(!ancestors(id as TechnologyId).includes(req), `${id} must not require ${req}`);
-  assert.deepEqual(TECHNOLOGIES.mounted_archery.requires, ['light_cavalry', 'archery']);
-  let s = unlock(rich(), 'engineering');
-  assert.equal(s.technologies.player.includes('siege'), false);
+  for (const id of Object.keys(TECHNOLOGIES) as TechnologyId[])
+    for (const req of ancestors(id))
+      assert.ok(
+        req === 'tribe' || TECHNOLOGIES[req].branch === TECHNOLOGIES[id].branch,
+        `${id} must not require ${req}`
+      );
+  assert.deepEqual(TECHNOLOGIES.mounted_archery.requires, ['horses']);
+  let s = unlock(rich(), 'trebuchets');
   assert.equal(unitLockReason(s, 'player', 'engineer'), null);
-  s = apply(s, { type: 'build', city: 'c1', building: 'workshop' });
+  s = apply(s, { type: 'build', city: 'c1', building: 'siege_workshop' });
   s = apply(s, {
     type: 'recruit',
     city: 'c1',

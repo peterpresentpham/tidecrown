@@ -6,7 +6,7 @@ Cập nhật 14/11/2026.
 | --- | --- |
 | [Lộ trình](roadmap.md) | Hiện trạng, vấn đề đã biết, việc tiếp theo và việc để sau |
 | [Cách chơi và luật](gameplay.md) | Thiết lập, lượt, kinh tế/xây, sương mù, chiến đấu, biển, lưu ván |
-| [Công nghệ](technology.md) | 45 công nghệ, điều kiện, tác dụng, giá và giao diện cây |
+| [Công nghệ](technology.md) | 24 công nghệ trong một cây liền mạch, tác dụng, giá và giao diện cây |
 | [Đơn vị](units.md) | 23 quân/tàu, vai trò, chỉ số, giá, hành động và khắc chế |
 | [Kiến trúc](architecture.md) | Module, luồng lệnh, AI, render, lưu, lệnh phát triển và công cụ đo |
 | [Nguồn tham khảo](references.md) | Tribal Forts và giới hạn những gì đã xác nhận |

@@ -312,7 +312,7 @@ test('a threatened coast reserves fleet capacity and replaces transport before a
   const home = s.cities[1];
   home.level = 3;
   home.constructed = true;
-  home.buildings = ['farm', 'lumber', 'market', 'granary', 'port', 'shipyard'];
+  home.buildings = ['farm', 'lumber', 'market', 'granary', 'port'];
   s.cities.push(
     { ...home, id: 'home-two', tile: '-6,4' },
     { ...home, id: 'home-three', tile: '-6,-4' }

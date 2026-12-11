@@ -13,7 +13,7 @@ export function navalScenario(): State {
   }
   s.cities = s.cities.slice(0, 2);
   Object.assign(s.cities[0], { tile: '8,7' });
-  Object.assign(s.cities[1], { tile: '-2,0', buildings: ['port', 'shipyard'] });
+  Object.assign(s.cities[1], { tile: '-2,0', buildings: ['port'] });
   s.cities.push({
     ...s.cities[0],
     id: 'beach-village',

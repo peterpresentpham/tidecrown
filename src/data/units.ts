@@ -87,7 +87,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     facility: 'forge',
   }),
   swordsman: make('Kiếm binh', 'infantry', 14, 7, 2, 2, 1, 24, 3, 2, '+2 công khi đánh bộ binh', {
-    facility: 'iron_forge',
+    facility: 'forge',
   }),
   pikeman: make(
     'Thương binh dài',
@@ -115,7 +115,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     5,
     2,
     'Giữ thành và tuyến hẹp',
-    { facility: 'steelworks', weight: 2 }
+    { facility: 'forge', weight: 2 }
   ),
   archer: make('Cung thủ', 'ranged', 9, 5, 0, 2, 2, 12, 2, 1, 'Bắn xa linh hoạt'),
   ranger: make('Kiểm lâm', 'ranged', 11, 6, 1, 3, 2, 23, 5, 1, 'Đi rừng nhẹ · bắn rồi rút', {
@@ -158,7 +158,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     facility: 'stable',
   }),
   heavy_knight: make('Kỵ sĩ giáp nặng', 'cavalry', 21, 9, 4, 2, 1, 48, 6, 3, 'Xung phong +4 công', {
-    facility: 'steelworks',
+    facility: 'stable',
   }),
   paladin: make(
     'Paladin',
@@ -172,7 +172,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     8,
     3,
     'Cứu chữa đồng minh thay đòn đánh',
-    { facility: 'steelworks' }
+    { facility: 'stable' }
   ),
   ballista: make('Ballista', 'siege', 11, 9, 0, 1, 3, 32, 20, 1, 'Xuyên 3 giáp · đường bắn thẳng', {
     facility: 'siege_workshop',
@@ -207,7 +207,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     { facility: 'siege_workshop', fortDamage: 10 }
   ),
   engineer: make('Công binh', 'support', 10, 2, 0, 2, 1, 24, 10, 1, 'Sửa máy/thành · xây cầu', {
-    facility: 'workshop',
+    facility: 'siege_workshop',
     capture: false,
   }),
   scout_ship: make(
@@ -230,7 +230,7 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     weight: 0,
   }),
   warship: make('Chiến hạm', 'ship', 22, 8, 2, 3, 2, 38, 25, 2, 'Hộ tống và bắn ven bờ', {
-    facility: 'shipyard',
+    facility: 'port',
     capture: false,
   }),
   heavy_warship: make(
@@ -245,31 +245,31 @@ export const UNITS: Record<UnitType, UnitDefinition> = {
     35,
     3,
     'Ballista hải quân · xuyên 2 giáp',
-    { facility: 'shipyard', pierce: 2, capture: false }
+    { facility: 'port', pierce: 2, capture: false }
   ),
 };
 export const UNIT_TECH: Partial<Record<UnitType, TechnologyId>> = {
   scout: 'recon',
-  shield: 'shields',
-  spear: 'spearmen',
-  swordsman: 'swords',
-  pikeman: 'pikes',
-  heavy_infantry: 'heavy_infantry',
+  shield: 'basic_metalworking',
+  spear: 'basic_metalworking',
+  swordsman: 'ironworking',
+  pikeman: 'ironworking',
+  heavy_infantry: 'steel',
   archer: 'archery',
   ranger: 'rangers',
   crossbow: 'crossbows',
-  light_cavalry: 'light_cavalry',
+  light_cavalry: 'horses',
   horse_archer: 'mounted_archery',
   knight: 'knights',
   heavy_knight: 'heavy_cavalry',
-  paladin: 'paladins',
-  ballista: 'ballistas',
-  catapult: 'catapults',
+  paladin: 'heavy_cavalry',
+  ballista: 'siege',
+  catapult: 'siege',
   trebuchet: 'trebuchets',
-  engineer: 'engineering',
+  engineer: 'trebuchets',
   scout_ship: 'naval',
-  transport: 'transports',
-  warship: 'warships',
+  transport: 'naval',
+  warship: 'sailing',
   heavy_warship: 'heavy_warships',
 };
 export const RECRUITABLE_UNITS = Object.keys(UNITS) as UnitType[];

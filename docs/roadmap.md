@@ -11,12 +11,12 @@ Game chiến thuật 3D theo lượt, chơi đơn trên web: một thành/một 
 Đã có và chạy được:
 
 - Bản đồ 33 × 25 ô vuông (Đất liền / Hai bờ biển), sinh theo mã; sương mù và ký ức bản đồ; Dễ/Vừa/Khó; 1–3 AI.
-- 45 công nghệ, 7 nhánh, không khóa loại trừ; 23 đơn vị (19 bộ, 4 tàu); 14 công trình và cải tạo ô.
+- 24 công nghệ trong một cây một gốc, 6 nhánh, không khóa loại trừ; 23 đơn vị (19 bộ, 4 tàu); 11 công trình và cải tạo ô.
 - Chiến đấu xác định: sát thương theo HP, vùng khống chế, giữ trận/dựng thương/ngắm bắn, Nghỉ, vây thành, tháp/tường; vận tải và đổ bộ.
 - AI dùng observation như người chơi: khám phá, phát triển, đội hình bộ, hải quân.
 - Đi–đánh một lần bấm, dự báo hai phía, hoàn tác bước đi, vùng nguy hiểm, tóm tắt lượt AI; cảm ứng chọn rồi xác nhận.
 - Mô hình 3D voxel tự dựng bằng code: lính đầu to có hoạt ảnh (đi, đánh, trúng đòn, chết), ngựa, máy công thành, tàu, thành, nhà, cây, núi; ba mức đồ họa, tốc độ AI Nhanh.
-- Lưu cục bộ schema 8; cây công nghệ dạng làn theo nhánh, có lộ trình và chỉ số quân được mở.
+- Lưu cục bộ schema 9; cây công nghệ vẽ liền một hình từ gốc, có lộ trình và chỉ số quân được mở.
 
 Chưa được kiểm chứng bằng người chơi thật: thời lượng ván, độ khó, khả năng nhận dạng quân, điện thoại thật.
 
@@ -39,7 +39,6 @@ Nguyên nhân quan sát được trong code và trace:
 4. **Thủ phủ quá bền:** công sự tới 50 (cấp 3 + tường), tháp bắn mỗi lượt, sửa +2/lượt; quân thường chỉ phá 1 công sự/đòn.
 5. Lính chùy khởi đầu có 1 bước nên không vào được rừng/đồi (tốn 2).
 6. Khởi đầu 5 gỗ, thu 0 gỗ, xưởng gỗ cần 6 gỗ: chưa xây được ngay.
-7. Cây công nghệ: 27/57 điều kiện đi qua nhánh khác; một số quân cần 10–12 công nghệ cộng chuỗi công trình.
 
 ## Việc tiếp theo
 
@@ -53,11 +52,11 @@ Theo thứ tự ưu tiên. Mỗi mục đo lại bằng `npm run selfplay` và t
 - Cân nhắc điều kiện thắng sớm (mất thủ phủ thì đầu hàng, hoặc giữ 2/3 số thành trong 5 lượt).
 - Thêm test: ≥ 80% ván self-play kết thúc trước lượt 100 trên tập seed cố định.
 
-### 2. Gọn cây công nghệ
+### 2. Cây công nghệ (đã gọn, 20/11/2026)
 
-Đề xuất ~27 nút, 6 nhánh tự đứng được, tối đa một điều kiện từ nhánh khác mỗi nút; giữ đủ 23 đơn vị (một số công nghệ mở hai quân: Giáo binh → giáo + thương dài; Thiết kỵ → thiết kỵ + Paladin; Hàng hải → thuyền trinh sát + vận tải; Đường bộ → công binh). Quân cấp I–II không cần công trình riêng. Giao diện cây đã tự xếp theo dữ liệu nên chỉ cần đổi `technologies.ts`, công trình, AI và test.
-
-Kèm theo: hàng đợi nghiên cứu theo lộ trình đã chọn (hiện mỗi lần chỉ chọn được một công nghệ).
+Đã làm: một cây 24 nút từ gốc Bộ lạc, mỗi nút một điều kiện cùng nhánh, tối đa một công trình giữa nghiên cứu và tuyển quân (xem [technology.md](technology.md)). Còn lại:
+- Đo lại nhịp nghiên cứu và giá bằng self-play.
+- Hàng đợi nghiên cứu theo lộ trình đã chọn (hiện mỗi lần chỉ chọn được một công nghệ).
 
 ### 3. Khai cuộc và quyết định mỗi lượt
 

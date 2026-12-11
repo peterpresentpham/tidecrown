@@ -44,14 +44,17 @@ export function armyComposition(s: State): { types: UnitType[]; technology: Tech
     (cavalry && !fronts.some((u) => ['spear', 'pikeman'].includes(u.type)))
   )
     return cavalry
-      ? { types: ['pikeman', 'spear', 'clubman'], technology: 'spearmen' }
-      : { types: ['heavy_infantry', 'swordsman', 'shield', 'clubman'], technology: 'shields' };
+      ? { types: ['pikeman', 'spear', 'clubman'], technology: 'basic_metalworking' }
+      : {
+          types: ['heavy_infantry', 'swordsman', 'shield', 'clubman'],
+          technology: 'basic_metalworking',
+        };
   const fort = s.cities.some((c) => c.owner && c.owner !== s.turn && c.fort > 0);
   const fortified = s.cities.some((c) => c.owner && c.owner !== s.turn && c.fort >= 30);
   if (fort && fronts.length >= 2 && own.filter(isSiege).length < (fortified ? 2 : 1))
     return {
       types: ['trebuchet', 'catapult'],
-      technology: fortified && own.some(isSiege) ? 'trebuchets' : 'catapults',
+      technology: fortified && own.some(isSiege) ? 'trebuchets' : 'siege',
     };
   if (!ranged.length || ranged.length * 2 < fronts.length)
     return {
@@ -59,17 +62,17 @@ export function armyComposition(s: State): { types: UnitType[]; technology: Tech
       technology: enemy.some((u) => UNITS[u.type].armor >= 3) ? 'crossbows' : 'archery',
     };
   if (own.some(isSiege) && !own.some((u) => u.type === 'engineer'))
-    return { types: ['engineer'], technology: 'engineering' };
+    return { types: ['engineer'], technology: 'trebuchets' };
   if (
     own.length >= 5 &&
     own.filter((u) => u.hp < UNITS[u.type].hp).length >= 2 &&
     !own.some((u) => u.type === 'paladin')
   )
-    return { types: ['paladin'], technology: 'paladins' };
+    return { types: ['paladin'], technology: 'heavy_cavalry' };
   if (fronts.length < Math.ceil((own.length + 1) * 0.55))
     return {
       types: ['heavy_infantry', 'swordsman', 'pikeman', 'spear', 'shield', 'clubman'],
-      technology: 'swords',
+      technology: 'ironworking',
     };
   return { types: ['horse_archer', 'crossbow', 'ranger', 'archer'], technology: 'mounted_archery' };
 }
@@ -221,12 +224,19 @@ export function nextDevelopmentCommand(s: State): Command {
   if (economyUpgrade) return economyUpgrade;
   const navalProgress = (): Command | null => {
     if (!navy.needed) return null;
-    if (net.food < 1 && !hasTech(s, owner, 'basic_agriculture'))
-      return research('basic_agriculture');
     const advance = (goal: TechnologyId) => {
       const id = nextKnowledge(s, goal);
       return id ? research(id) : null;
     };
+    // Ports and hulls are paid in wood; the naval branch no longer drags woodworking in with it.
+    if (net.wood < 3 && !hasTech(s, owner, 'basic_woodworking')) {
+      const cmd = advance('basic_woodworking');
+      if (cmd) return cmd;
+    }
+    if (net.wood < 3 && hasTech(s, owner, 'basic_woodworking')) {
+      const cmd = build('lumber');
+      if (cmd) return cmd;
+    }
     if (!hasTech(s, owner, 'naval')) return advance('naval');
     if (!cities.some((c) => hasBuilding(c, 'port'))) {
       const cmd = build('port');
@@ -236,7 +246,16 @@ export function nextDevelopmentCommand(s: State): Command {
     const fleet = own.filter(isShip);
     if (!fleet.some((u) => u.type !== 'transport')) return recruit(['scout_ship']);
     if (!fleet.some((u) => u.type === 'transport')) {
-      if (!hasTech(s, owner, 'transports')) return advance('transports');
+      // Ports and hulls are paid in wood; the naval branch no longer drags woodworking in with it.
+      if (net.wood < 3 && !hasTech(s, owner, 'basic_woodworking')) {
+        const cmd = advance('basic_woodworking');
+        if (cmd) return cmd;
+      }
+      if (net.wood < 3 && hasTech(s, owner, 'basic_woodworking')) {
+        const cmd = build('lumber');
+        if (cmd) return cmd;
+      }
+      if (!hasTech(s, owner, 'naval')) return advance('naval');
       const cmd = recruit(['transport']);
       if (cmd) return cmd;
     }
@@ -248,7 +267,7 @@ export function nextDevelopmentCommand(s: State): Command {
       (navy.threatened || navy.loaded) &&
       !fleet.some((u) => ['warship', 'heavy_warship'].includes(u.type))
     ) {
-      if (!hasTech(s, owner, 'warships')) return advance('warships');
+      if (!hasTech(s, owner, 'sailing')) return advance('sailing');
       const cmd = recruit(['warship']);
       if (cmd) return cmd;
     }
@@ -289,7 +308,7 @@ export function nextDevelopmentCommand(s: State): Command {
   // Research just the next prerequisite for the missing role. Economy foundations
   // stay available when production is the bottleneck; no hidden branch privileges.
   const targets: TechnologyId[] = [
-    ...(net.food < 2 ? ['basic_agriculture' as const] : []),
+    ...(net.food < 2 ? ['advanced_agriculture' as const] : []),
     ...(net.wood < 3 ? ['basic_woodworking' as const] : []),
     composition.technology,
     ...(net.gold < 6 ? ['commerce' as const] : []),
@@ -300,7 +319,7 @@ export function nextDevelopmentCommand(s: State): Command {
     for (const goal of targets) {
       const id = nextKnowledge(s, goal);
       if (!id) continue;
-      const essential = ['recon', 'basic_agriculture', 'basic_woodworking'].includes(id);
+      const essential = ['recon', 'basic_woodworking', 'commerce'].includes(id);
       if (!essential && budget.gold - TECHNOLOGIES[id].cost.gold < reserve) continue;
       const cmd = research(id);
       if (cmd) return cmd;

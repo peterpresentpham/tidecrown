@@ -1,6 +1,6 @@
 # Cách chơi và luật hiện hành
 
-Cập nhật 14/11/2026. Game chiến thuật 3D theo lượt: 45 công nghệ không khóa loại trừ, 23 loại quân, công trình/cải tạo lãnh thổ, sương mù, Dễ/Vừa/Khó và 1–3 AI. Số liệu thực thi nằm trong `src/data` và `src/game/engine.ts`; tài liệu này giải thích luật.
+Cập nhật 14/11/2026. Game chiến thuật 3D theo lượt: cây 24 công nghệ một gốc, không khóa loại trừ, 23 loại quân, công trình/cải tạo lãnh thổ, sương mù, Dễ/Vừa/Khó và 1–3 AI. Số liệu thực thi nằm trong `src/data` và `src/game/engine.ts`; tài liệu này giải thích luật.
 
 ## Vào chơi
 
@@ -22,7 +22,7 @@ Rừng/đồi tốn hai bước; kiểm lâm đi rừng một bước; đường
 
 ## Điều khiển
 
-Click mô hình/phù hiệu để chọn, click ô xanh để đi, click mục tiêu đỏ để đánh/chiếm. Kéo nền để pan, cuộn hoặc +/− để zoom, Q/E xoay; nút tâm ngắm về quân mình. Cây công nghệ chia làn theo nhánh; chọn một công nghệ làm sáng toàn bộ chuỗi điều kiện và liệt kê lộ trình theo thứ tự (xem [công nghệ](technology.md#giao-diện-cây-công-nghệ)). Escape hủy hành động đang chọn hoặc đóng bảng. Giao diện quản lý chỉ mở khi được chọn.
+Click mô hình/phù hiệu để chọn, click ô xanh để đi, click mục tiêu đỏ để đánh/chiếm. Kéo nền để pan, cuộn hoặc +/− để zoom, Q/E xoay; nút tâm ngắm về quân mình. Cây công nghệ là một cây liền mạch từ gốc Bộ lạc; chọn một công nghệ làm sáng đường từ gốc tới nó và liệt kê lộ trình theo thứ tự (xem [công nghệ](technology.md#giao-diện-cây-công-nghệ)). Escape hủy hành động đang chọn hoặc đóng bảng. Giao diện quản lý chỉ mở khi được chọn.
 
 ## Thiết lập và bản đồ
 
@@ -92,7 +92,7 @@ Zoom xa chuyển sang ký hiệu chiến lược. Thấp giữ hình dạng/vũ 
 
 ## Lưu và tiếp tục
 
-Schema 8: `nation-tech-v8`, backup `nation-tech-v8-backup`; tùy chọn UI lưu riêng ở `nation-ui-preferences-v1`. Không chuyển schema cũ trong giai đoạn phát triển. Save được kiểm tra trước khi render; dữ liệu lỗi được giữ dự phòng, tự lưu bị tắt nếu không thể bảo vệ bản cũ. Ván mới chỉ thay ván khi bấm Bắt đầu. Lưu/đọc cùng phiên bản vẫn phải đúng lượt, quân, tài nguyên, nghiên cứu và fog.
+Schema 9: `nation-tech-v9`, backup `nation-tech-v9-backup`; tùy chọn UI lưu riêng ở `nation-ui-preferences-v1`. Không chuyển schema cũ trong giai đoạn phát triển. Save được kiểm tra trước khi render; dữ liệu lỗi được giữ dự phòng, tự lưu bị tắt nếu không thể bảo vệ bản cũ. Ván mới chỉ thay ván khi bấm Bắt đầu. Lưu/đọc cùng phiên bản vẫn phải đúng lượt, quân, tài nguyên, nghiên cứu và fog.
 
 ## Trạng thái và giới hạn
 

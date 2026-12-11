@@ -95,7 +95,7 @@ test('high detail soldiers are finer, keep the same size and rig, and shade thei
     }
     assert.ok(half > 0, `${type} finer`);
     // Merged faces keep the fine models within a sane budget.
-    assert.ok(triangles(b.root) < 12000, `${type} ${triangles(b.root)} triangles`);
+    assert.ok(triangles(b.root) < 13000, `${type} ${triangles(b.root)} triangles`);
     // Ambient occlusion.
     const head = b.root.getObjectByName('headMesh') as THREE.Mesh;
     const colors = head.geometry.getAttribute('color');

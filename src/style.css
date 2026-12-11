@@ -101,6 +101,36 @@ p {
 .city-label.neutral {
   color: #fff2bb;
 }
+.city-label > span {
+  display: block;
+}
+.city-fort {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.city-fort > b {
+  display: block;
+  opacity: 0.92;
+}
+.city-fort > i {
+  display: block;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 2px;
+  border: 1px solid #ffffff55;
+  background: linear-gradient(to right, #f3dc8e var(--fort), #0d1b24aa var(--fort));
+}
+.city-fort.breached > b {
+  color: #ffd27a;
+}
+.city-label:not(.player):not(.enemy):not(.neutral) {
+  border-color: var(--faction-color);
+  background: color-mix(in srgb, var(--faction-color) 42%, #14272b 58%);
+  color: #fff;
+}
 .city-label.selected {
   outline: 2px solid #fce294;
   outline-offset: 2px;

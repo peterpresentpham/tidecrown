@@ -332,7 +332,7 @@ export function planNavy(s: State): NavalPlan {
     if (recruit) {
       reserved.add(recruit.id);
       if (!recruit.acted) {
-        if (recruit.deployed && hasTech(s, s.turn, 'siege_logistics'))
+        if (recruit.deployed && hasTech(s, s.turn, 'trebuchets'))
           add({ type: 'stance', unit: recruit.id, stance: 'pack' }, 230, recruit.id);
         else if (recruit.moves > 0 && dist(s, recruit.tile, boat.tile) <= 1)
           add({ type: 'board', unit: recruit.id, ship: boat.id }, 250, recruit.id);

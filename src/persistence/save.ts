@@ -1,5 +1,5 @@
 import { BUILDINGS, IMPROVEMENTS } from '../data/buildings';
-import { TECHNOLOGIES } from '../data/technologies';
+import { ROOT_TECHNOLOGY, TECHNOLOGIES } from '../data/technologies';
 import {
   canOccupy,
   cargoUsed,
@@ -12,8 +12,8 @@ import {
 } from '../game/engine';
 import { currentVision } from '../game/visibility';
 
-export const SAVE_KEY = 'nation-tech-v8';
-export const BACKUP_KEY = 'nation-tech-v8-backup';
+export const SAVE_KEY = 'nation-tech-v9';
+export const BACKUP_KEY = 'nation-tech-v9-backup';
 const factions = FACTION_IDS;
 const nonnegativeInt = (x: unknown): x is number =>
   typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
@@ -42,7 +42,7 @@ export function parseSave(raw: string | null): State | null {
     )
       return null;
     if (
-      s.version !== 8 ||
+      s.version !== 9 ||
       !factions.includes(s.turn) ||
       (s.winner !== null && !s.factions.includes(s.winner)) ||
       !nonnegativeInt(s.round) ||
@@ -87,6 +87,7 @@ export function parseSave(raw: string | null): State | null {
       if (
         !Array.isArray(done) ||
         new Set(done).size !== done.length ||
+        !done.includes(ROOT_TECHNOLOGY) ||
         done.some((t) => !Object.hasOwn(TECHNOLOGIES, t))
       )
         return null;

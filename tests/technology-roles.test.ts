@@ -75,39 +75,35 @@ function requiredFacilities(type: keyof typeof UNIT_TECH): BuildingId[] {
   const map: Partial<Record<keyof typeof UNIT_TECH, BuildingId[]>> = {
     spear: ['forge'],
     pikeman: ['forge'],
-    swordsman: ['iron_forge'],
-    heavy_infantry: ['steelworks'],
+    swordsman: ['forge'],
+    heavy_infantry: ['forge'],
     crossbow: ['workshop'],
     light_cavalry: ['stable'],
     horse_archer: ['stable'],
     knight: ['stable'],
-    heavy_knight: ['stable', 'steelworks'],
-    paladin: ['stable', 'steelworks'],
-    engineer: ['workshop'],
+    heavy_knight: ['stable'],
+    paladin: ['stable'],
+    engineer: ['siege_workshop'],
     ballista: ['siege_workshop'],
     catapult: ['siege_workshop'],
     trebuchet: ['siege_workshop'],
     scout_ship: ['port'],
     transport: ['port'],
-    warship: ['shipyard'],
-    heavy_warship: ['shipyard'],
+    warship: ['port'],
+    heavy_warship: ['port'],
   };
   return map[type] ?? [];
 }
 const structures: Partial<Record<TechnologyId, BuildingId>> = {
-  basic_agriculture: 'farm',
-  granary: 'granary',
+  advanced_agriculture: 'granary',
   horses: 'stable',
   commerce: 'market',
-  advanced_woodworking: 'workshop',
+  crossbows: 'workshop',
   basic_metalworking: 'forge',
-  ironworking: 'iron_forge',
-  steel: 'steelworks',
   siege: 'siege_workshop',
-  walls: 'wall',
+  stoneworking: 'wall',
   towers: 'tower',
   naval: 'port',
-  sailing: 'shipyard',
 };
 for (const [key, building] of Object.entries(structures)) {
   const id = key as TechnologyId;
@@ -133,10 +129,10 @@ for (const [key, building] of Object.entries(structures)) {
 const improvements: Partial<Record<TechnologyId, ImprovementId>> = {
   advanced_agriculture: 'intensive_farm',
   irrigation: 'irrigated_farm',
-  husbandry: 'pasture',
+  horses: 'pasture',
   mining: 'mine',
   stoneworking: 'quarry',
-  roads: 'road',
+  commerce: 'road',
 };
 for (const [key, kind] of Object.entries(improvements)) {
   const id = key as TechnologyId;
@@ -155,9 +151,10 @@ for (const [key, kind] of Object.entries(improvements)) {
     const cmd: Command = { type: 'improve', city: 'c1', tile: t.id, improvement: kind! };
     assert.ok(execute(s, cmd).error);
     s = learn(s, id);
-    const before = income(s, 'player');
+    const before = income(s, 'player'),
+      gold = s.resources.player.gold;
     s = apply(s, cmd);
-    assert.ok(s.resources.player.gold < 5000);
+    assert.ok(s.resources.player.gold < gold);
     if (kind === 'road') {
       s.units = [troop('clubman', 'walker', '0,0', 'player')];
       refreshKnowledge(s);
@@ -173,49 +170,46 @@ test('role basic_woodworking: an existing town immediately produces additional w
   s = learn(s, 'basic_woodworking');
   assert.equal(income(s, 'player').wood, n + 1);
 });
-covered.add('forestry');
-test('role forestry: existing logging improves and replanting becomes usable', () => {
-  let s = arena('forestry');
+test('role basic_woodworking: existing logging improves and replanting becomes usable', () => {
+  let s = arena('basic_woodworking');
   tileAt(s, '-1,0').terrain = 'forest';
   tileAt(s, '-1,0').improvement = 'lumber';
   refreshKnowledge(s);
   const before = income(s, 'player').wood;
   const cmd: Command = { type: 'improve', city: 'c1', tile: '0,-1', improvement: 'forest' };
   assert.ok(execute(s, cmd).error);
-  s = learn(s, 'forestry');
-  assert.equal(income(s, 'player').wood, before + 1);
+  s = learn(s, 'basic_woodworking');
+  // +1 for the town itself, +1 for the logged forest.
+  assert.equal(income(s, 'player').wood, before + 2);
   s = apply(s, cmd);
   assert.equal(tileAt(s, '0,-1').terrain, 'forest');
 });
-covered.add('marksman');
-test('role marksman: unlocks aim for a real crossbow', () => {
-  let s = arena('marksman');
+test('role crossbows: also unlocks aim for a real crossbow', () => {
+  let s = arena('crossbows');
   s.units = [troop('crossbow', 'bow', '0,0', 'player')];
   refreshKnowledge(s);
   const cmd: Command = { type: 'stance', unit: 'bow', stance: 'aim' };
   assert.ok(execute(s, cmd).error);
-  s = learn(s, 'marksman');
+  s = learn(s, 'crossbows');
   s = apply(s, cmd);
   assert.equal(s.units[0].stance, 'aim');
   assert.equal(s.units[0].moves, 0);
 });
-covered.add('siege_logistics');
-test('role siege_logistics: a machine can deploy and pack', () => {
-  let s = arena('siege_logistics');
+test('role trebuchets: also lets a machine deploy and pack', () => {
+  let s = arena('trebuchets');
   s.units = [troop('catapult', 'siege', '0,0', 'player')];
   refreshKnowledge(s);
   const cmd: Command = { type: 'stance', unit: 'siege', stance: 'deploy' };
   assert.ok(execute(s, cmd).error);
-  s = learn(s, 'siege_logistics');
+  s = learn(s, 'trebuchets');
   s = apply(s, cmd);
   assert.equal(s.units[0].deployed, true);
   s = apply(apply(s, { type: 'end' }), { type: 'end' });
   s = apply(s, { type: 'stance', unit: 'siege', stance: 'pack' });
   assert.equal(s.units[0].deployed, false);
 });
-covered.add('amphibious');
-test('role amphibious: landing removes the armor penalty but still spends the action', () => {
-  let s = arena('amphibious');
+test('role heavy_warships: landing removes the armor penalty but still spends the action', () => {
+  let s = arena('heavy_warships');
   const p = troop('clubman', 'crew', '0,1', 'player');
   p.aboard = 'ship';
   s.units = [troop('transport', 'ship', '0,1', 'player'), p];
@@ -223,10 +217,19 @@ test('role amphibious: landing removes the armor penalty but still spends the ac
   const cmd: Command = { type: 'land', unit: 'crew', to: '1,0' };
   const early = apply(s, cmd);
   assert.equal(early.units[1].disoriented, true);
-  s = learn(s, 'amphibious');
+  s = learn(s, 'heavy_warships');
   s = apply(s, cmd);
   assert.equal(s.units[1].disoriented, false);
   assert.equal(s.units[1].acted, true);
 });
-test('role matrix covers every one of the 45 technologies', () =>
+covered.add('tribe');
+test('role tribe: every faction starts with the root, so a farm is buildable on turn one', () => {
+  for (const f of createClassicGame().factions)
+    assert.deepEqual(createClassicGame().technologies[f], ['tribe']);
+  const s = arena('commerce');
+  assert.deepEqual(s.technologies.player, ['tribe']);
+  const next = apply(s, { type: 'build', city: 'c1', building: 'farm' });
+  assert.ok(next.cities[0].buildings?.includes('farm'));
+});
+test('role matrix covers every technology', () =>
   assert.deepEqual([...covered].sort(), Object.keys(TECHNOLOGIES).sort()));

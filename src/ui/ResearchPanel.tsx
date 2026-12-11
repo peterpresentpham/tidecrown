@@ -7,8 +7,8 @@ import {
   Check,
   Clock3,
   Coins,
+  Flag,
   Footprints,
-  Hammer,
   Heart,
   LockKeyhole,
   Mountain,
@@ -38,22 +38,22 @@ import {
 } from '../data/technologies';
 import { type Resource, type State, UNITS } from '../game/engine';
 import { type ResearchStatus, researchStatus, type ResearchStatusKind } from '../game/research';
-import { researchAncestry, researchLayout, researchPlan } from './researchGraph';
+import { researchAncestry, researchPlan, researchTree } from './researchGraph';
 import { iconFor } from './UnitIcon';
 
 const all = Object.values(TECHNOLOGIES),
-  branches = Object.keys(BRANCHES) as Branch[],
-  lanes = researchLayout();
+  branches = (Object.keys(BRANCHES) as Branch[]).filter((b) => b !== 'origin'),
+  tree = researchTree();
 const branchIcons = {
+  origin: Flag,
   economy: Wheat,
-  materials: Hammer,
   infantry: Shield,
   ranged: Target,
   cavalry: Footprints,
   siege: Castle,
   naval: Ship,
 };
-const tiers = ['Cấp I', 'Cấp II', 'Cấp III', 'Cấp IV'];
+const tiers = ['Gốc', 'Cấp I', 'Cấp II', 'Cấp III', 'Cấp IV'];
 const statusIcons: Record<ResearchStatusKind, typeof Check> = {
   ready: Sparkles,
   researching: Clock3,
@@ -63,12 +63,23 @@ const statusIcons: Record<ResearchStatusKind, typeof Check> = {
   waiting: Clock3,
 };
 // Card geometry is shared by the absolutely positioned cards and the SVG connectors.
-const W = 192,
+// Between the root (column 0) and tier I sits the trunk: one curve per branch ending in its label.
+const W = 172,
   H = 56,
-  GAP_X = 36,
-  GAP_Y = 10;
-const nodeX = (col: number) => col * (W + GAP_X),
-  nodeY = (row: number) => row * (H + GAP_Y);
+  GAP_X = 30,
+  GAP_Y = 10,
+  BAND_GAP = 16,
+  TRUNK = 180,
+  LABEL_X = W + 34,
+  LABEL_W = 134;
+const nodeX = (col: number) => (col === 0 ? 0 : W + TRUNK + (col - 1) * (W + GAP_X));
+const bandIndex = (row: number) => tree.bands.filter((b) => b.row <= row).length - 1;
+const nodeY = (row: number): number => row * (H + GAP_Y) + Math.max(0, bandIndex(row)) * BAND_GAP;
+const graphWidth = nodeX(tree.columns - 1) + W,
+  graphHeight = nodeY(tree.rows - 1) + H;
+/** The root card is centred against the whole tree; every other card sits on its row. */
+const nodeTop = (n: { col: number; row: number }) =>
+  n.col === 0 ? (graphHeight - H) / 2 : nodeY(n.row);
 const normalize = (text: string) =>
   text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 const unitsOf = (id: TechnologyId) => RECRUITABLE_UNITS.filter((type) => UNIT_TECH[type] === id);
@@ -84,9 +95,7 @@ function headline(id: TechnologyId) {
   return names.length
     ? names.join(', ')
     : ({
-        siege_logistics: 'Triển khai máy',
-        marksman: 'Ngắm bắn xuyên giáp',
-        amphibious: 'Đổ bộ không phạt giáp',
+        towers: 'Tháp canh',
       }[id as string] ?? '');
 }
 const searchable = Object.fromEntries(
@@ -124,15 +133,12 @@ function CardLine({
   id,
   status,
   state,
-  cross,
 }: {
   id: TechnologyId;
   status: ResearchStatus;
   state: State;
-  cross: TechnologyId[];
 }) {
   const t = TECHNOLOGIES[id],
-    done = state.technologies.player,
     current = state.research.player;
   if (status.kind === 'complete')
     return (
@@ -146,17 +152,6 @@ function CardLine({
       <span className="rt-line">
         <Clock3 size={11} />
         Còn {current?.remaining} lượt
-      </span>
-    );
-  const missingCross = cross.filter((r) => !done.includes(r));
-  if (status.kind === 'locked' && missingCross.length)
-    return (
-      <span
-        className="rt-line rt-cross"
-        title={`Cần thêm ${missingCross.map((r) => TECHNOLOGIES[r].name).join(', ')}`}
-      >
-        <LockKeyhole size={10} />
-        Cần {missingCross.map((r) => TECHNOLOGIES[r].name).join(' + ')}
       </span>
     );
   return (
@@ -205,7 +200,7 @@ export function ResearchPanel({
   const match = (id: TechnologyId) => !query || searchable[id].includes(normalize(query));
   const focus = (id: TechnologyId) => {
     onSelect(id);
-    if (branch !== 'all' && TECHNOLOGIES[id].branch !== branch) setBranch('all');
+    if (branch !== 'all' && !['origin', branch].includes(TECHNOLOGIES[id].branch)) setBranch('all');
     requestAnimationFrame(() =>
       nodes.current.get(id)?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -327,102 +322,124 @@ export function ResearchPanel({
       </nav>
       <div className="rt-main">
         <div className="rt-scroll" ref={scroller}>
-          {lanes
-            .filter((l) => branch === 'all' || l.branch === branch)
-            .map((lane) => {
-              const Icon = branchIcons[lane.branch],
-                width = nodeX(lane.columns) - GAP_X,
-                height = nodeY(lane.rows) - GAP_Y;
+          <div
+            className="rt-graph"
+            style={{ width: graphWidth, height: graphHeight }}
+            aria-label="Cây công nghệ: gốc chung và sáu nhánh"
+          >
+            {tree.bands.map((band) => {
+              const top = nodeY(band.row) - 6,
+                bottom = nodeY(band.row + band.rows - 1) + H + 6;
               return (
-                <section
-                  className="rt-lane"
-                  key={lane.branch}
-                  data-branch={lane.branch}
-                  aria-label={BRANCHES[lane.branch]}
-                >
-                  <header>
-                    <Icon size={15} />
-                    <h3>{BRANCHES[lane.branch]}</h3>
-                  </header>
-                  <div className="rt-graph" style={{ width, height }}>
-                    <svg className="rt-edges" width={width} height={height} aria-hidden="true">
-                      {lane.edges.map(({ from, to }) => {
-                        const a = lane.nodes.find((n) => n.id === from)!,
-                          b = lane.nodes.find((n) => n.id === to)!;
-                        const x1 = nodeX(a.col) + W,
-                          y1 = nodeY(a.row) + H / 2,
-                          x2 = nodeX(b.col) - 4,
-                          y2 = nodeY(b.row) + H / 2,
-                          bend = Math.min(GAP_X * 0.8, (x2 - x1) / 2);
-                        const kind =
-                          route.has(to) && route.has(from) && !done.includes(to)
-                            ? 'route'
-                            : done.includes(from) && done.includes(to)
-                              ? 'done'
-                              : done.includes(from)
-                                ? 'open'
-                                : 'base';
-                        return (
-                          <g
-                            key={`${from}-${to}`}
-                            className={`rt-edge ${kind}`}
-                            data-from={from}
-                            data-to={to}
-                          >
-                            <path
-                              d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`}
-                            />
-                            <path
-                              className="rt-arrow"
-                              d={`M ${x2 - 5} ${y2 - 4} L ${x2 + 1} ${y2} L ${x2 - 5} ${y2 + 4}`}
-                            />
-                          </g>
-                        );
-                      })}
-                    </svg>
-                    {lane.nodes.map((n) => {
-                      const st = statuses[n.id],
-                        t = TECHNOLOGIES[n.id],
-                        NodeIcon = iconOf(n.id),
-                        StIcon = statusIcons[st.kind];
-                      return (
-                        <button
-                          key={n.id}
-                          ref={(el) => {
-                            if (el) nodes.current.set(n.id, el);
-                            else nodes.current.delete(n.id);
-                          }}
-                          data-technology={n.id}
-                          data-status={st.kind}
-                          className={`rt-node ${st.kind}${selected === n.id ? ' selected' : ''}${route.has(n.id) && selected !== n.id ? ' on-route' : ''}${match(n.id) ? '' : ' dim'}`}
-                          style={{ left: nodeX(n.col), top: nodeY(n.row), width: W, height: H }}
-                          aria-pressed={selected === n.id}
-                          aria-label={`${t.name}, ${st.label}${headline(n.id) ? `, mở ${headline(n.id)}` : ''}`}
-                          onClick={() => onSelect(n.id)}
-                        >
-                          <span className="rt-node-icon">
-                            <NodeIcon size={17} />
-                          </span>
-                          <span className="rt-node-text">
-                            <strong>{t.name}</strong>
-                            <CardLine id={n.id} status={st} state={state} cross={n.crossRequires} />
-                          </span>
-                          <span className="rt-node-status" title={st.label}>
-                            <StIcon size={12} />
-                          </span>
-                          {st.kind === 'researching' && current && (
-                            <i
-                              className="rt-progress"
-                              style={{ width: `${(1 - current.remaining / t.turns) * 100}%` }}
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
+                <div
+                  key={band.branch}
+                  className={`rt-band${branch !== 'all' && branch !== band.branch ? ' dim' : ''}`}
+                  data-branch={band.branch}
+                  style={{
+                    left: LABEL_X - 8,
+                    top,
+                    width: graphWidth - LABEL_X + 16,
+                    height: bottom - top,
+                  }}
+                />
               );
             })}
+            <svg className="rt-edges" width={graphWidth} height={graphHeight} aria-hidden="true">
+              {tree.edges.map(({ from, to }) => {
+                const a = tree.nodes.find((n) => n.id === from)!,
+                  b = tree.nodes.find((n) => n.id === to)!,
+                  trunk = a.col === 0;
+                const x1 = nodeX(a.col) + W,
+                  y1 = nodeTop(a) + H / 2,
+                  x2 = nodeX(b.col) - 4,
+                  y2 = nodeTop(b) + H / 2,
+                  bendEnd = trunk ? LABEL_X : x2,
+                  bend = Math.min(trunk ? 40 : GAP_X * 0.8, (bendEnd - x1) / 2);
+                const kind =
+                  route.has(to) && route.has(from) && !done.includes(to)
+                    ? 'route'
+                    : done.includes(from) && done.includes(to)
+                      ? 'done'
+                      : done.includes(from)
+                        ? 'open'
+                        : 'base';
+                return (
+                  <g
+                    key={`${from}-${to}`}
+                    className={`rt-edge ${kind}`}
+                    data-branch={TECHNOLOGIES[to].branch}
+                    data-from={from}
+                    data-to={to}
+                  >
+                    <path
+                      d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${bendEnd - bend} ${y2}, ${bendEnd} ${y2}${trunk ? ` L ${x2} ${y2}` : ''}`}
+                    />
+                    <path
+                      className="rt-arrow"
+                      d={`M ${x2 - 5} ${y2 - 4} L ${x2 + 1} ${y2} L ${x2 - 5} ${y2 + 4}`}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            {tree.bands.map((band) => {
+              const Icon = branchIcons[band.branch];
+              return (
+                <button
+                  key={band.branch}
+                  className={`rt-branch-label${branch === band.branch ? ' active' : ''}`}
+                  data-branch={band.branch}
+                  style={{ left: LABEL_X, top: nodeY(band.row) + H / 2 - 13, width: LABEL_W }}
+                  onClick={() => setBranch(branch === band.branch ? 'all' : band.branch)}
+                  aria-label={`Lọc nhánh ${BRANCHES[band.branch]}`}
+                >
+                  <Icon size={13} />
+                  {BRANCHES[band.branch]}
+                </button>
+              );
+            })}
+            {tree.nodes.map((n) => {
+              const st = statuses[n.id],
+                t = TECHNOLOGIES[n.id],
+                NodeIcon = iconOf(n.id),
+                StIcon = statusIcons[st.kind],
+                outside = branch !== 'all' && t.branch !== branch && t.branch !== 'origin';
+              return (
+                <button
+                  key={n.id}
+                  ref={(el) => {
+                    if (el) nodes.current.set(n.id, el);
+                    else nodes.current.delete(n.id);
+                  }}
+                  data-technology={n.id}
+                  data-status={st.kind}
+                  data-branch={t.branch}
+                  className={`rt-node ${st.kind}${n.col === 0 ? ' root' : ''}${selected === n.id ? ' selected' : ''}${route.has(n.id) && selected !== n.id ? ' on-route' : ''}${match(n.id) && !outside ? '' : ' dim'}`}
+                  style={{ left: nodeX(n.col), top: nodeTop(n), width: W, height: H }}
+                  aria-pressed={selected === n.id}
+                  aria-label={`${t.name}, ${st.label}${headline(n.id) ? `, mở ${headline(n.id)}` : ''}`}
+                  onClick={() => onSelect(n.id)}
+                >
+                  <span className="rt-node-icon">
+                    <NodeIcon size={17} />
+                  </span>
+                  <span className="rt-node-text">
+                    <strong>{t.name}</strong>
+                    <CardLine id={n.id} status={st} state={state} />
+                  </span>
+                  <span className="rt-node-status" title={st.label}>
+                    <StIcon size={12} />
+                  </span>
+                  {st.kind === 'researching' && current && (
+                    <i
+                      className="rt-progress"
+                      style={{ width: `${(1 - current.remaining / t.turns) * 100}%` }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
           {query && !all.some((t) => match(t.id) && (branch === 'all' || t.branch === branch)) && (
             <p className="rt-empty">
               Không tìm thấy “{query}”.{' '}
@@ -446,7 +463,7 @@ export function ResearchPanel({
                 {status.label}
               </span>
               <span>
-                {BRANCHES[tech.branch]} · {tiers[tech.tier - 1]}
+                {BRANCHES[tech.branch]} · {tiers[tech.tier]}
               </span>
             </div>
             <h3>{tech.name}</h3>

@@ -9,6 +9,7 @@ import {
   distance,
   FACTIONS,
   hasBuilding,
+  maxFort,
   previewAttack,
   reachable,
   type State,
@@ -512,31 +513,37 @@ export class World {
       this.decor(place('fence', 0.1, 0.55, 0.8, Math.PI / 2));
       return g;
     }
+    // Layout for the camera's view from the +x/+z side: the hall sits in the far corner, walls ring
+    // the tile (low gateways on the near sides) and the near corner stays free for a garrison.
     if (city.fort > 0) {
-      // Walls only on the far edges so they never hide units standing in the city.
-      const wall = city.fort >= 20 ? 'wall_stone' : 'wall';
-      place(wall, 0, -0.85);
-      place(wall, -0.85, 0, 1, Math.PI / 2);
+      const stone = city.fort >= 20 || hasBuilding(city, 'wall');
+      const wall = stone ? 'wall_stone' : 'wall',
+        gate = stone ? 'wall_stone_gate' : 'wall_gate';
+      place(wall, 0, -0.86);
+      place(wall, -0.86, 0, 1, Math.PI / 2);
+      place(gate, 0, 0.86);
+      place(gate, 0.86, 0, 1, Math.PI / 2);
     }
-    place(city.level >= 3 ? 'town_3' : city.level === 2 ? 'town_2' : 'town_1', -0.1, -0.15);
+    place(city.level >= 3 ? 'town_3' : city.level === 2 ? 'town_2' : 'town_1', -0.22, -0.22, 1.12);
     const extras: string[] = [];
     if (city.job) extras.push('crates');
     if (hasBuilding(city, 'tower')) extras.push('tower');
     if (hasBuilding(city, 'market')) extras.push('market');
-    if (['forge', 'iron_forge', 'steelworks'].some((b) => hasBuilding(city, b as never)))
-      extras.push('blacksmith');
+    if (hasBuilding(city, 'forge')) extras.push('blacksmith');
     if (hasBuilding(city, 'granary')) extras.push('storage');
     if (hasBuilding(city, 'lumber')) extras.push('sawmill');
     if (hasBuilding(city, 'stable')) extras.push('stable');
     if (['workshop', 'siege_workshop'].some((b) => hasBuilding(city, b as never)))
       extras.push('archery');
     if (hasBuilding(city, 'farm')) extras.push('windmill');
-    const slots: [number, number][] = [
-      [0.62, -0.5],
-      [-0.58, 0.58],
-      [0.05, 0.68],
+    // Side corners stay visible beside a garrison standing in the near corner.
+    const slots: [number, number, number][] = [
+      [0.5, -0.52, -0.5],
+      [-0.52, 0.5, 0.5],
     ];
-    extras.slice(0, slots.length).forEach((name, i) => place(name, slots[i][0], slots[i][1]));
+    extras
+      .slice(0, slots.length)
+      .forEach((name, i) => place(name, slots[i][0], slots[i][1], 0.72, slots[i][2]));
     if (hasBuilding(city, 'port')) {
       const water = this.state.tiles.find(
         (t) => t.terrain === 'water' && distance(t, tileAt(this.state, city.tile)) === 1
@@ -547,7 +554,7 @@ export class World {
         place('port', Math.sin(turn) * 0.95, Math.cos(turn) * 0.95, 1, turn);
       }
     }
-    if (city.fort > 0 && city.fort < 10) this.decor(place('ruin', 0.6, 0.05));
+    if (city.fort > 0 && city.fort < 10) this.decor(place('ruin', 0.62, 0.05, 0.7));
     return g;
   }
   private cityModel(city: City): THREE.Group {
@@ -817,16 +824,29 @@ export class World {
       if (remembered) this.shadeMemory(g);
       const el = document.createElement('button');
       el.className = `city-label ${c.owner ?? 'neutral'} ${remembered ? 'remembered' : ''} ${selectedTile === c.tile ? 'selected' : ''}`;
-      el.textContent = `${c.owner ? FACTION_SYMBOL[c.owner] + ' ' : '◇ '}${c.name}${remembered ? ' · Cũ' : !c.owner ? ' · Trống' : ''}`;
-      if (c.owner) el.style.borderColor = FACTIONS[c.owner].color;
-      el.title = `Chọn thành ${c.name} · Công sự ${c.fort}${remembered ? ' · Thông tin lần nhìn thấy trước' : ''}`;
+      const name = document.createElement('span');
+      name.textContent = `${c.owner ? FACTION_SYMBOL[c.owner] + ' ' : '◇ '}${c.name}${remembered ? ' · Cũ' : !c.owner ? ' · Trống' : ''}`;
+      el.appendChild(name);
+      if (c.owner) {
+        el.style.borderColor = FACTIONS[c.owner].color;
+        el.style.setProperty('--faction-color', FACTIONS[c.owner].color);
+        // Fort bar: how much wall is left before melee troops can take the town.
+        const max = maxFort(c),
+          fort = document.createElement('small');
+        fort.className = `city-fort ${c.fort <= 0 ? 'breached' : ''}`;
+        fort.innerHTML = `<b>${c.fort > 0 ? `Công sự ${c.fort}/${max}` : 'Vỡ công sự · chiếm được'}</b><i style="--fort:${(c.fort / max) * 100}%"></i>`;
+        el.appendChild(fort);
+      }
+      el.title = `Chọn thành ${c.name} · Công sự ${c.fort}/${maxFort(c)}${remembered ? ' · Thông tin lần nhìn thấy trước' : ''}`;
       el.setAttribute('aria-label', `Chọn thành ${c.name}`);
       el.onclick = (e) => {
         e.stopPropagation();
         this.onSelect(c.tile, true);
       };
       this.labelLayer.appendChild(el);
-      this.labels.push({ el, pos: worldPoint(t, t.height + 1.8) });
+      // A garrison's own marker sits where the town label would; lift the town label above it.
+      const garrisoned = state.units.some((u) => u.tile === c.tile && !u.aboard);
+      this.labels.push({ el, pos: worldPoint(t, t.height + (garrisoned ? 2.75 : 1.8)) });
     }
     this.territories();
     const incoming = new Set(state.units.filter((u) => !u.aboard).map((u) => u.id));
@@ -864,9 +884,10 @@ export class World {
         tile.terrain === 'water' && !tile.bridge ? -0.08 : tile.height + 0.08
       );
       if (cityAt(state, u.tile)) {
-        target.x += 0.55;
-        target.z += 0.65;
-        g.scale.setScalar(0.9);
+        // Garrison: near corner of the town, a little smaller so the hall behind still reads.
+        target.x += 0.36;
+        target.z += 0.36;
+        g.scale.setScalar(0.8);
       } else g.scale.setScalar(1);
       g.userData.target = target;
       g.position.copy(target);
@@ -960,7 +981,10 @@ export class World {
     };
     if (e.kind === 'attack') {
       if (e.damage) float(`−${e.damage}`, e.to, '#ffbe9f');
-      if (e.fortDamage) float(`−${e.fortDamage} tường`, e.to, '#f3dc8e');
+      if (e.fortDamage) {
+        const c = cityAt(this.state, e.to);
+        float(`−${e.fortDamage} công sự${c ? ` · còn ${c.fort}` : ''}`, e.to, '#f3dc8e');
+      }
       if (e.retaliation) float(`−${e.retaliation} phản kích`, e.from, '#ffc1ab', 0.65);
       if (!e.damage && !e.fortDamage) float('CHIẾM', e.to, '#c6e2ff');
       const d = e.actorType ? UNITS[e.actorType] : UNITS.archer;

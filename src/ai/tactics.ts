@@ -246,7 +246,7 @@ export function nextArmyCommand(s: State, reserved?: ReadonlySet<string>): Comma
               : 0);
         if (
           u.type === 'crossbow' &&
-          hasTech(s, u.owner, 'marksman') &&
+          hasTech(s, u.owner, 'crossbows') &&
           !u.moved &&
           u.stance !== 'aim' &&
           previewAttack(s, { ...u, stance: 'aim' }, to).damage > p.damage
@@ -293,13 +293,7 @@ export function nextArmyCommand(s: State, reserved?: ReadonlySet<string>): Comma
           isVisible(s, s.turn, focus) &&
           dist(s, u.tile, focus) <= range + (u.type === 'trebuchet' ? 0 : 1),
         protectedNow = !front.length || front.some((f) => dist(s, f.tile, u.tile) <= 2);
-      if (
-        !u.deployed &&
-        inRange &&
-        protectedNow &&
-        !u.moved &&
-        hasTech(s, s.turn, 'siege_logistics')
-      )
+      if (!u.deployed && inRange && protectedNow && !u.moved && hasTech(s, s.turn, 'trebuchets'))
         add({ type: 'stance', unit: u.id, stance: 'deploy' }, 180, u.id);
       const canFire = targets.some((to) => previewAttack(s, u, to).legal),
         idle = s.round - (u.lastFiredRound ?? u.deployedRound ?? s.round - 2);

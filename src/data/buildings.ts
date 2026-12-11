@@ -9,13 +9,10 @@ export type BuildingId =
   | 'stable'
   | 'workshop'
   | 'forge'
-  | 'iron_forge'
-  | 'steelworks'
   | 'siege_workshop'
   | 'wall'
   | 'tower'
-  | 'port'
-  | 'shipyard';
+  | 'port';
 export type Building = {
   name: string;
   cost: Resource;
@@ -35,51 +32,39 @@ const b = (
   requires?: BuildingId
 ): Building => ({ name, cost: { gold, wood, stone, food: 0 }, description, tech, group, requires });
 export const BUILDINGS: Record<BuildingId, Building> = {
-  farm: b('Nông trại', 12, 8, 0, '+4 lương/lượt', 'basic_agriculture'),
-  granary: b('Kho lương', 10, 8, 0, '+1 lương; bỏ 1 lương duy trì thành', 'granary'),
+  farm: b('Nông trại', 12, 8, 0, '+4 lương/lượt', 'tribe'),
+  granary: b('Kho lương', 10, 8, 0, '+1 lương; bỏ 1 lương duy trì thành', 'advanced_agriculture'),
   lumber: b('Xưởng gỗ', 12, 6, 0, '+3 gỗ/lượt', 'basic_woodworking'),
   market: b('Chợ', 18, 10, 0, '+4 vàng; thưởng kết nối đường tối đa +4', 'commerce'),
-  workshop: b(
-    'Xưởng cơ khí',
-    18,
-    15,
-    0,
-    '+2 gỗ; tuyển lính nỏ và công binh',
-    'advanced_woodworking',
-    'military'
-  ),
-  stable: b('Chuồng ngựa', 18, 12, 0, 'Tuyển kỵ nhẹ, cung kỵ và kỵ sĩ', 'horses', 'military'),
-  forge: b('Lò rèn', 12, 8, 8, 'Chế tạo lính giáo và thương dài', 'basic_metalworking', 'military'),
-  iron_forge: b(
-    'Lò rèn sắt',
-    18,
+  workshop: b('Xưởng cơ khí', 18, 15, 0, '+2 gỗ; tuyển lính nỏ', 'crossbows', 'military'),
+  stable: b('Chuồng ngựa', 18, 12, 0, 'Tuyển mọi kỵ binh', 'horses', 'military'),
+  forge: b(
+    'Lò rèn',
+    12,
     8,
-    12,
-    'Chế tạo kiếm binh; thay lò rèn',
-    'ironworking',
-    'military',
-    'forge'
-  ),
-  steelworks: b(
-    'Xưởng thép',
-    24,
-    12,
-    18,
-    'Tuyển quân giáp nặng; thay lò rèn sắt',
-    'steel',
-    'military',
-    'iron_forge'
+    8,
+    'Tuyển giáo, kiếm, thương dài và giáp nặng',
+    'basic_metalworking',
+    'military'
   ),
   siege_workshop: b(
     'Xưởng công thành',
     22,
     14,
     10,
-    'Chế tạo ballista, catapult và trebuchet',
+    'Chế tạo máy công thành và công binh',
     'siege',
     'military'
   ),
-  wall: b('Tường thành', 14, 5, 18, 'Tối đa công sự +20, xây xong +20 công sự', 'walls', 'defense'),
+  wall: b(
+    'Tường thành',
+    14,
+    5,
+    18,
+    'Tối đa công sự +20, xây xong +20 công sự',
+    'stoneworking',
+    'defense'
+  ),
   tower: b(
     'Tháp canh',
     18,
@@ -90,16 +75,14 @@ export const BUILDINGS: Record<BuildingId, Building> = {
     'defense',
     'wall'
   ),
-  port: b('Cảng', 15, 15, 5, 'Tuyển tàu ở nước kề thành; cần thành ven biển', 'naval', 'military'),
-  shipyard: b(
-    'Xưởng đóng tàu',
-    22,
-    20,
-    10,
-    'Tuyển chiến hạm; thay cảng',
-    'sailing',
-    'military',
-    'port'
+  port: b(
+    'Cảng',
+    15,
+    15,
+    5,
+    'Tuyển mọi tàu ở nước kề thành; cần thành ven biển',
+    'naval',
+    'military'
   ),
 };
 export type ImprovementId =
@@ -119,7 +102,7 @@ export const IMPROVEMENTS: Record<
 > = {
   farm: {
     name: 'Làm ruộng',
-    tech: 'basic_agriculture',
+    tech: 'tribe',
     cost: { gold: 6, food: 0, wood: 5, stone: 0 },
   },
   intensive_farm: {
@@ -134,7 +117,7 @@ export const IMPROVEMENTS: Record<
   },
   pasture: {
     name: 'Đồng cỏ chăn nuôi',
-    tech: 'husbandry',
+    tech: 'horses',
     cost: { gold: 6, food: 0, wood: 5, stone: 0 },
   },
   lumber: {
@@ -144,7 +127,11 @@ export const IMPROVEMENTS: Record<
   },
   mine: { name: 'Mỏ đồi', tech: 'mining', cost: { gold: 6, food: 0, wood: 6, stone: 0 } },
   quarry: { name: 'Mỏ đá', tech: 'stoneworking', cost: { gold: 10, food: 0, wood: 6, stone: 5 } },
-  forest: { name: 'Trồng rừng', tech: 'forestry', cost: { gold: 5, food: 0, wood: 2, stone: 0 } },
-  road: { name: 'Làm đường', tech: 'roads', cost: { gold: 2, food: 0, wood: 0, stone: 2 } },
-  bridge: { name: 'Cầu ngắn', tech: 'engineering', cost: { gold: 8, food: 0, wood: 12, stone: 5 } },
+  forest: {
+    name: 'Trồng rừng',
+    tech: 'basic_woodworking',
+    cost: { gold: 5, food: 0, wood: 2, stone: 0 },
+  },
+  road: { name: 'Làm đường', tech: 'commerce', cost: { gold: 2, food: 0, wood: 0, stone: 2 } },
+  bridge: { name: 'Cầu ngắn', tech: 'trebuchets', cost: { gold: 8, food: 0, wood: 12, stone: 5 } },
 };

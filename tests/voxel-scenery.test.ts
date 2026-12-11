@@ -17,7 +17,17 @@ const SCENERY = [
   ...['mountain_A', 'mountain_B', 'mountain_C', 'hill_A', 'hill_B', 'rock_A', 'rock_B', 'rock_C'],
   ...['farm', 'mine', 'stone', 'logs', 'crates', 'fence', 'well', 'home_A', 'home_B'],
   ...['town_1', 'town_2', 'town_3', 'archery', 'market', 'storage', 'tower', 'windmill'],
-  ...['wall', 'wall_stone', 'port', 'ruin', 'blacksmith', 'sawmill', 'stable'],
+  ...[
+    'wall',
+    'wall_stone',
+    'wall_gate',
+    'wall_stone_gate',
+    'port',
+    'ruin',
+    'blacksmith',
+    'sawmill',
+    'stable',
+  ],
   ...['ballista', 'catapult', 'catapult.arm', 'trebuchet', 'trebuchet.arm'],
   ...['boat_sail', 'viking_boat', 'sail_ship'],
 ];
@@ -41,15 +51,15 @@ test('voxel scenery has every model the world uses, standing within one tile', (
 });
 
 test('faction colour only changes the faction cells, and templates are reused', () => {
-  const blue = library.geometry('archery', '#2477f3');
-  const red = library.geometry('archery', '#eb4646');
+  const blue = library.geometry('wall_stone', '#2477f3');
+  const red = library.geometry('wall_stone', '#eb4646');
   const a = blue.getAttribute('color'),
     b = red.getAttribute('color');
   let changed = 0;
   for (let i = 0; i < a.count; i++) if (a.getX(i) !== b.getX(i)) changed++;
-  assert.ok(changed > 0, 'archery range has faction-coloured parts');
+  assert.ok(changed > 0, 'stone wall has a faction-coloured crest');
   assert.ok(changed < a.count / 2, 'most of the building keeps its own colours');
-  const again = library.geometry('archery', '#2477f3');
+  const again = library.geometry('wall_stone', '#2477f3');
   assert.notEqual(again, blue, 'callers own their geometry');
   assert.equal(again.getAttribute('position').count, a.count);
 });
@@ -82,5 +92,15 @@ test('every unit type builds: soldiers animated, siege engines and ships from vo
     const cls = UNITS[type].class;
     assert.equal(!!g.userData.character, cls !== 'siege' && cls !== 'ship', type);
     if (cls === 'siege' || cls === 'ship') assert.ok(g.userData.weapon, type);
+  }
+});
+
+test('owned towns and buildings wear the faction colour on their roofs', () => {
+  for (const name of ['town_1', 'town_2', 'town_3', 'archery', 'stable']) {
+    const a = library.geometry(name, '#2477f3').getAttribute('color'),
+      b = library.geometry(name, '#eb4646').getAttribute('color');
+    let changed = 0;
+    for (let i = 0; i < a.count; i++) if (a.getX(i) !== b.getX(i)) changed++;
+    assert.ok(changed > a.count * 0.2, `${name}: ${changed}/${a.count} faction vertices`);
   }
 });

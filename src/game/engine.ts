@@ -12,7 +12,7 @@ import { researchStatus } from './research';
 
 export { BUILDINGS, IMPROVEMENTS, isShip, isSiege, UNITS };
 export type { BuildingId, ImprovementId, UnitType };
-import { TECHNOLOGIES, type TechnologyId, UNIT_TECH } from '../data/technologies';
+import { ROOT_TECHNOLOGY, TECHNOLOGIES, type TechnologyId, UNIT_TECH } from '../data/technologies';
 import { type GameSettings, generateMap, newSeed } from './map';
 import {
   emptyKnowledge,
@@ -76,7 +76,7 @@ export type City = {
 };
 export type State = {
   knowledge: Record<FactionId, Knowledge>;
-  version: 8;
+  version: 9;
   event?: ActionEvent;
   events?: ActionEvent[];
   settings: GameSettings;
@@ -234,7 +234,7 @@ function initialGame(
   starts: string[]
 ): State {
   const s: State = {
-    version: 8,
+    version: 9,
     settings,
     factions,
     knowledge: factionRecord(() => emptyKnowledge()),
@@ -252,7 +252,7 @@ function initialGame(
     serial: 100,
     winner: null,
     bankrupt: factionRecord(() => false),
-    technologies: factionRecord(() => []),
+    technologies: factionRecord((): TechnologyId[] => [ROOT_TECHNOLOGY]),
     research: factionRecord(() => null),
   };
   factions.forEach((f, i) => addUnit(s, 'clubman', starts[i], f));
@@ -305,13 +305,7 @@ export const buildingsFor = (c: City): BuildingId[] => [
 ];
 export function hasBuilding(c: City, id: string) {
   const all = buildingsFor(c);
-  return (
-    all.includes(id as BuildingId) ||
-    (id === 'forge' && all.some((b) => ['iron_forge', 'steelworks'].includes(b))) ||
-    (id === 'iron_forge' && all.includes('steelworks')) ||
-    (id === 'port' && all.includes('shipyard')) ||
-    (id === 'wall' && all.includes('tower'))
-  );
+  return all.includes(id as BuildingId) || (id === 'wall' && all.includes('tower'));
 }
 export const maxFort = (c: City) =>
   20 + Math.max(0, c.level - 1) * 5 + (hasBuilding(c, 'wall') ? 20 : 0);
@@ -613,8 +607,6 @@ export function recruitReason(s: State, c: City, type: UnitType): string | null 
   const facility = UNITS[type].facility as BuildingId | undefined;
   if (facility && !hasBuilding(c, facility))
     return `Cần xây ${BUILDINGS[facility].name} tại thành này.`;
-  if (['heavy_knight', 'paladin'].includes(type) && !hasBuilding(c, 'stable'))
-    return 'Cần xây Chuồng ngựa tại thành này.';
   if (c.recruited) return 'Mỗi thành chỉ tuyển một đội mỗi lượt.';
   if (c.stability || c.job?.type === 'found') return 'Thành đang ổn định hoặc xây dựng.';
   if (s.bankrupt[c.owner!]) return 'Thiếu lương hoặc vàng đầu lượt; chưa thể tuyển quân.';
@@ -632,7 +624,7 @@ export function buildingReason(s: State, c: City, id: BuildingId): string | null
     return `Cần xây ${BUILDINGS[b.requires].name} trước.`;
   if (c.constructed) return 'Thành đã xây/cải tạo trong lượt này.';
   if (c.job || c.stability) return 'Thành đang ổn định hoặc xây dựng.';
-  if (['port', 'shipyard'].includes(id) && !neighbors(s, c.tile).some((t) => t.terrain === 'water'))
+  if (id === 'port' && !neighbors(s, c.tile).some((t) => t.terrain === 'water'))
     return 'Cảng cần thành giáp biển.';
   const used = buildingsFor(c).filter((id) => BUILDINGS[id].group === b.group).length;
   if (!b.requires && b.group !== 'defense' && used >= 2 + c.level)
@@ -787,7 +779,7 @@ export function cityProduction(s: State, c: City): Resource {
             ).length
           );
       if (k === 'pasture') result.food += 3;
-      if (k === 'lumber') result.wood += 3 + (hasTech(s, c.owner, 'forestry') ? 1 : 0);
+      if (k === 'lumber') result.wood += 3 + (hasTech(s, c.owner, 'basic_woodworking') ? 1 : 0);
       if (k === 'mine') result.stone += 3;
       if (k === 'quarry') result.stone += 5;
     }
@@ -1133,9 +1125,8 @@ export function execute(original: State, cmd: Command): { state: State; error?: 
       if (
         (st === 'guard' && u.type !== 'shield') ||
         (st === 'brace' && u.type !== 'pikeman') ||
-        (st === 'aim' && (u.type !== 'crossbow' || !hasTech(s, u.owner, 'marksman'))) ||
-        (['deploy', 'pack'].includes(st) &&
-          (!isSiege(u) || !hasTech(s, u.owner, 'siege_logistics')))
+        (st === 'aim' && (u.type !== 'crossbow' || !hasTech(s, u.owner, 'crossbows'))) ||
+        (['deploy', 'pack'].includes(st) && (!isSiege(u) || !hasTech(s, u.owner, 'trebuchets')))
       )
         return fail('Đơn vị chưa có hành động này.');
       if (st === 'aim') {
@@ -1240,7 +1231,7 @@ export function execute(original: State, cmd: Command): { state: State; error?: 
       event('land', u, t.id);
       delete u.aboard;
       u.tile = t.id;
-      u.disoriented = !hasTech(s, u.owner, 'amphibious');
+      u.disoriented = !hasTech(s, u.owner, 'heavy_warships');
       endAction(u);
       return finish();
     }

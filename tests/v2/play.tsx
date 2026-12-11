@@ -34,7 +34,48 @@ s.units = (
   retaliated: false,
   activeLastTurn: false,
 }));
-s.technologies.player = Object.keys(TECHNOLOGIES) as TechnologyId[];
+// ?scene=cities: one town per faction (levels 1–3, garrisons, a damaged wall) to inspect city art.
+if (new URLSearchParams(location.search).get('scene') === 'cities') {
+  s.factions = ['player', 'enemy', 'enemy2', 'enemy3'];
+  s.settings = { ...s.settings, map: 'random', aiCount: 3 };
+  const owners = ['player', 'enemy', 'enemy2', 'enemy3', null] as const;
+  s.cities = owners.map((owner, i) => ({
+    ...s.cities[0],
+    id: `c${i + 1}`,
+    name: ['Hải Vân', 'Hỏa Sơn', 'Ngọc Lâm', 'Kim Sa', 'Làng Trống'][i],
+    tile: ['0,0', '2,0', '0,2', '2,2', '-2,2'][i],
+    owner,
+    level: [1, 2, 3, 2, 1][i],
+    fort: [20, 13, 40, 25, 0][i],
+    buildings: i === 2 ? ['wall'] : [],
+    job: null,
+    stability: 0,
+  }));
+  const garrison: [string, UnitType, string][] = [
+    ['g1', 'swordsman', 'player'],
+    ['g2', 'spear', 'enemy'],
+    ['g3', 'knight', 'enemy2'],
+  ];
+  s.units = garrison.map(([id, type, owner], i) => ({
+    id,
+    type,
+    owner: owner as 'player',
+    tile: s.cities[i].tile,
+    hp: UNITS[type].hp,
+    moves: UNITS[type].moves,
+    acted: false,
+    moved: false,
+    retaliated: false,
+    activeLastTurn: false,
+  }));
+  s.units.push({ ...s.units[0], id: 'g4', type: 'archer', tile: '1,1', hp: 9, moves: 2 });
+}
+// ?tech=a,b learns only those (plus the root) to inspect a mid-game research tree.
+const learned = new URLSearchParams(location.search).get('tech');
+s.technologies.player =
+  learned === null
+    ? (Object.keys(TECHNOLOGIES) as TechnologyId[])
+    : (['tribe', ...learned.split(',').filter(Boolean)] as TechnologyId[]);
 s.resources.player = { gold: 200, food: 200, wood: 200, stone: 200 };
 for (const f of s.factions) s.knowledge[f] = emptyKnowledge();
 refreshKnowledge(s);

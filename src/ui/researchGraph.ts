@@ -25,61 +25,53 @@ export function researchPlan(goal: TechnologyId, done: readonly TechnologyId[]):
   return order;
 }
 
-export type LaneNode = {
-  id: TechnologyId;
-  col: number;
-  row: number;
-  crossRequires: TechnologyId[];
-};
-export type LaneEdge = { from: TechnologyId; to: TechnologyId };
-export type ResearchLane = {
-  branch: Branch;
+export type TreeNode = { id: TechnologyId; col: number; row: number };
+export type TreeEdge = { from: TechnologyId; to: TechnologyId };
+/** One branch's horizontal band of rows; `row` is where its first node (and label) sits. */
+export type TreeBand = { branch: Branch; row: number; rows: number };
+export type ResearchTree = {
   columns: number;
   rows: number;
-  nodes: LaneNode[];
-  edges: LaneEdge[];
+  nodes: TreeNode[];
+  edges: TreeEdge[];
+  bands: TreeBand[];
 };
 
-/** Lanes per branch. Columns follow prerequisites inside the same branch only, so
- * every drawn arrow stays in its lane; requirements from other branches are listed
- * on the card instead of crossing the whole screen. A child takes its parent's row
- * when free, which turns simple chains into straight lines. */
-export function researchLayout(): ResearchLane[] {
-  const all = Object.values(TECHNOLOGIES);
-  return (Object.keys(BRANCHES) as Branch[]).map((branch) => {
-    const techs = all.filter((t) => t.branch === branch),
-      local = (id: TechnologyId) =>
-        TECHNOLOGIES[id].requires.filter((r) => TECHNOLOGIES[r].branch === branch);
-    const col = new Map<TechnologyId, number>();
-    const columnOf = (id: TechnologyId): number => {
-      if (!col.has(id))
-        col.set(id, local(id).length ? 1 + Math.max(...local(id).map(columnOf)) : 0);
-      return col.get(id)!;
-    };
-    techs.forEach((t) => columnOf(t.id));
-    const columns = Math.max(...techs.map((t) => col.get(t.id)!)) + 1,
-      row = new Map<TechnologyId, number>(),
+/**
+ * The whole tree in one picture: the root sits in column 0, vertically centred, and every branch
+ * fans out to the right in its own band of rows. Column = tier (depth from the root). Inside a band
+ * a child takes its parent's row when free, so single chains read as straight lines and siblings
+ * stack underneath; no connector crosses another band.
+ */
+export function researchTree(): ResearchTree {
+  const all = Object.values(TECHNOLOGIES),
+    root = all.find((t) => !t.requires.length)!,
+    children = (id: TechnologyId) => all.filter((t) => t.requires.includes(id)),
+    row = new Map<TechnologyId, number>(),
+    bands: TreeBand[] = [];
+  let next = 0;
+  for (const branch of (Object.keys(BRANCHES) as Branch[]).filter((b) => b !== root.branch)) {
+    const start = next,
       used = new Set<string>();
-    // Tree layout: each root owns a band of rows holding its whole subtree, so
-    // connectors from one root never cross another root's cards.
-    let band = 0;
     const place = (id: TechnologyId, preferred: number) => {
-      if (row.has(id)) return;
       let r = preferred;
-      while (used.has(`${col.get(id)}:${r}`)) r++;
-      used.add(`${col.get(id)}:${r}`);
+      while (used.has(`${TECHNOLOGIES[id].tier}:${r}`)) r++;
+      used.add(`${TECHNOLOGIES[id].tier}:${r}`);
       row.set(id, r);
-      band = Math.max(band, r + 1);
-      for (const child of techs.filter((t) => local(t.id).includes(id))) place(child.id, r);
+      next = Math.max(next, r + 1);
+      for (const child of children(id)) place(child.id, r);
     };
-    for (const root of techs.filter((t) => !local(t.id).length)) place(root.id, band);
-    const nodes = techs.map((t) => ({
-      id: t.id,
-      col: col.get(t.id)!,
-      row: row.get(t.id)!,
-      crossRequires: t.requires.filter((r) => TECHNOLOGIES[r].branch !== branch),
-    }));
-    const edges = techs.flatMap((t) => local(t.id).map((from) => ({ from, to: t.id })));
-    return { branch, columns, rows: Math.max(...nodes.map((n) => n.row)) + 1, nodes, edges };
-  });
+    for (const first of children(root.id).filter((t) => t.branch === branch)) place(first.id, next);
+    if (next > start) bands.push({ branch, row: start, rows: next - start });
+  }
+  row.set(root.id, (next - 1) / 2);
+  const nodes = all.map((t) => ({ id: t.id, col: t.tier, row: row.get(t.id)! }));
+  const edges = all.flatMap((t) => t.requires.map((from) => ({ from, to: t.id })));
+  return {
+    columns: Math.max(...nodes.map((n) => n.col)) + 1,
+    rows: next,
+    nodes,
+    edges,
+    bands,
+  };
 }

@@ -14,7 +14,7 @@ import { Grid, meshGrid, shade, TEAM, TEAM_DARK, TEAM_LIGHT, upscale, VOXEL } fr
 const SKIN = ['#f2c29b', '#e0a87e', '#c98d64', '#9b6a48'];
 const PALETTE = {
   hair: ['#3b2a20', '#6b4529', '#a8743d', '#d9b36c'],
-  steel: '#b9c2c6',
+  steel: '#a9b4ba',
   steelDark: '#7c878c',
   leather: '#7a5235',
   wood: '#8f6a43',
@@ -25,7 +25,7 @@ const PALETTE = {
   blush: '#f09a8e',
   gold: '#e3b34a',
   string: '#efe3c4',
-  steelLight: '#e1e7e9',
+  steelLight: '#d2dadd',
   goldLight: '#f5d47a',
   eyeWhite: '#fbf7ef',
   mouth: '#9a4a40',
@@ -162,6 +162,10 @@ function headGrid(look: Look, type: string) {
       g.box(-6, 7, -6, 12, 1, 12, PALETTE.steel).box(-4, 8, -4, 8, 2, 8, PALETTE.steel);
       break;
   }
+  // A faction band on metal headgear: the head is the most visible part, so it carries team colour.
+  const band = look.head === 'kettle' ? 8 : ['helmet', 'plumed'].includes(look.head) ? 6 : -1;
+  if (band >= 0) each(g, (_x, y, _z, c) => (y === band && c === PALETTE.steel ? TEAM : c));
+  if (look.head === 'cap') each(g, (_x, y, _z, c) => (y === 7 && c === PALETTE.leather ? TEAM : c));
   if (look.beard && look.head !== 'greathelm')
     g.box(-3, 0, 4, 6, 3, 1, hair).box(-4, 1, 3, 1, 2, 1, hair).box(3, 1, 3, 1, 2, 1, hair);
   return g;
@@ -343,6 +347,37 @@ function round(g: Grid) {
   return g;
 }
 
+/**
+ * Rounds a whole part like a rounded box of radius r (fine voxels): vertical corners and the top
+ * edges curve, the bottom stays flat for the neck. Turns cube heads into domes and hoods.
+ */
+function roundBox(g: Grid, r: number) {
+  let x0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity;
+  for (const key of g.cells.keys()) {
+    const [x, y, z] = key.split(',').map(Number);
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+    z0 = Math.min(z0, z);
+    z1 = Math.max(z1, z);
+  }
+  const over = (v: number, lo: number, hi: number) =>
+    Math.max(0, lo + r - v - 0.5, v + 0.5 - (hi + 1 - r));
+  for (const [key, color] of [...g.cells]) {
+    if (KEEP.has(color)) continue;
+    const [x, y, z] = key.split(',').map(Number);
+    const dx = over(x, x0, x1),
+      dz = over(z, z0, z1),
+      dy = Math.max(0, y + 0.5 - (y1 + 1 - r));
+    if (dx * dx + dy * dy + dz * dz > r * r) g.cells.delete(key);
+  }
+  return g;
+}
+
 /** A box with its edges rounded off (for hands, pauldrons and other add-ons). */
 function blob(
   g: Grid,
@@ -447,6 +482,17 @@ function fineHead(g: Grid, look: Look, type: string) {
     z >= 6 && z <= 7 && (c === PALETTE.eye || c === PALETTE.blush) ? skin : c
   );
   if (look.head === 'helmet') g.carve(-2, 6, 8, 2, 10, 2);
+  // Plumes and crests sit above the skull; round the skull and headgear without them.
+  const crest = new Grid();
+  if (['plumed', 'greathelm', 'hood'].includes(look.head))
+    each(g, (x, y, z, c) => {
+      if (y >= 18 && (c === TEAM || look.head === 'hood')) {
+        crest.set(x, y, z, c);
+        g.cells.delete(`${x},${y},${z}`);
+      }
+    });
+  roundBox(g, look.head === 'greathelm' ? 4 : 5);
+  g.add(crest);
   round(g);
   const face = (x: number, y: number, color: string) => {
     if (g.get(x, y, 7) === skin && open(g, x, y, 8)) g.set(x, y, 7, color);

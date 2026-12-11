@@ -1,3 +1,4 @@
+import { ROOT_TECHNOLOGY } from '../data/technologies';
 import { UNITS } from '../data/units';
 import {
   type City,
@@ -120,7 +121,9 @@ export function observe(s: State, owner: FactionId): State {
     resources: factionRecord((id) =>
       id === owner ? { ...s.resources[id] } : { gold: 0, food: 0, wood: 0, stone: 0 }
     ),
-    technologies: factionRecord((id) => (id === owner ? [...s.technologies[id]] : [])),
+    technologies: factionRecord((id) =>
+      id === owner ? [...s.technologies[id]] : [ROOT_TECHNOLOGY]
+    ),
     research: factionRecord((id) =>
       id === owner && s.research[id] ? { ...s.research[id] } : null
     ),

@@ -304,7 +304,7 @@ test('sinking a transport removes its passengers rather than leaving ghost armie
 test('upgrading a unit pays the difference, preserves damage and consumes the action', () => {
   let s = arena([army('clubman', '0,-1')]);
   s.cities[0].tile = '0,0';
-  s.cities[0].buildings = ['iron_forge'];
+  s.cities[0].buildings = ['forge'];
   s.units[0].hp = 4;
   refreshKnowledge(s);
   const gold = s.resources.player.gold;

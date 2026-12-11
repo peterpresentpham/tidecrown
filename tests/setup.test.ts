@@ -109,18 +109,18 @@ test('first village can be captured in two human turns without technology on ran
 });
 test('four-way turns collect income/research only for the next owner, incrementing round once per cycle', () => {
   let s = createGame({ seed: 'turns', aiCount: 3 });
-  s = apply(s, { type: 'research', technology: 'basic_agriculture' });
+  s = apply(s, { type: 'research', technology: 'commerce' });
   for (const owner of ['enemy', 'enemy2', 'enemy3'] as const) {
     s = apply(s, { type: 'end' });
     assert.equal(s.turn, owner);
     assert.equal(s.round, 1);
-    assert.equal(s.research.player?.remaining, 1);
+    assert.equal(s.research.player?.remaining, 2);
     assert.equal(s.resources[owner].gold, 24);
   }
   s = apply(s, { type: 'end' });
   assert.equal(s.turn, 'player');
   assert.equal(s.round, 2);
-  assert.equal(s.research.player, null);
+  assert.equal(s.research.player?.remaining, 1);
 });
 test('conquering one AI eliminates only that faction, skips its turn, and victory waits for all opponents', () => {
   let s = createGame({ seed: 'capture', aiCount: 3 });
@@ -211,7 +211,7 @@ test('difficulty affects AI research pace and army capacity while every AI comma
         c.constructed = true;
       });
     s.resources.enemy = { gold: 100, food: 50, wood: 50, stone: 50 };
-    s.research.enemy = { technology: 'basic_agriculture', remaining: 1 };
+    s.research.enemy = { technology: 'commerce', remaining: 1 };
     refreshKnowledge(s);
   }
   assert.equal(nextAICommand(easy).type, 'end');

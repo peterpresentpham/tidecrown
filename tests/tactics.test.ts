@@ -160,7 +160,7 @@ test('development buys missing ranged support before optional research and prepa
   assert.equal(c.type, 'recruit');
   if (c.type === 'recruit') assert.equal(c.unitType, 'archer');
   assert.equal(execute(s, c).error, undefined);
-  s.technologies.enemy = ['recon', 'basic_woodworking', 'mining', 'basic_metalworking', 'spearmen'];
+  s.technologies.enemy = ['tribe', 'recon', 'basic_woodworking', 'mining', 'basic_metalworking'];
   s.cities[1].constructed = false;
   s.units.push({
     ...s.units[0],
@@ -216,7 +216,7 @@ test('border improvements never probe ownership of an unseen competing fort', ()
   a.units[0].moves = 0;
   a.cities[1].buildings = ['farm', 'lumber'];
   a.cities[1].recruited = true;
-  a.technologies.enemy = ['recon', 'basic_agriculture', 'basic_woodworking', 'mining'];
+  a.technologies.enemy = ['tribe', 'recon', 'basic_woodworking', 'mining'];
   a.research.enemy = { technology: 'archery', remaining: 1 };
   tileAt(a, '-8,-2').terrain = 'hill';
   for (const k of Object.values(a.knowledge)) {
@@ -237,7 +237,7 @@ test('border improvements never probe ownership of an unseen competing fort', ()
   assert.deepEqual(c, nextAICommand(a));
 });
 
-test('late support recruitment builds the stable required in addition to steelworks', () => {
+test('late support recruitment builds the stable that heavy cavalry needs', () => {
   const s = tacticalScenario('screen');
   s.units = [
     troop('swordsman', 'f1', '0,0'),
@@ -259,11 +259,11 @@ test('late support recruitment builds the stable required in addition to steelwo
     { ...s.cities[1], id: 'own3', tile: '-6,-5' }
   );
   for (const c of s.cities.filter((c) => c.owner === 'enemy')) {
-    c.buildings = ['farm', 'lumber', 'steelworks'];
+    c.buildings = ['farm', 'lumber'];
     c.constructed = false;
   }
   refreshKnowledge(s);
-  assert.equal(armyComposition(observe(s, 'enemy')).technology, 'paladins');
+  assert.equal(armyComposition(observe(s, 'enemy')).technology, 'heavy_cavalry');
   const cmd = nextDevelopmentCommand(observe(s, 'enemy'));
   assert.equal(cmd.type, 'build');
   if (cmd.type === 'build') assert.equal(cmd.building, 'stable');

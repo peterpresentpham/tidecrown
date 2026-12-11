@@ -111,15 +111,8 @@ test('a ready workshop is used instead of cloning another while waiting for recr
 test('healthy veteran equipment refits at home before marching and pays the upgrade cost', () => {
   let s = tacticalScenario('screen');
   s.units = [troop('clubman', 'veteran', '-6,-1')];
-  s.cities[1].buildings = ['iron_forge'];
-  s.technologies.enemy = [
-    'basic_woodworking',
-    'mining',
-    'basic_metalworking',
-    'ironworking',
-    'swords',
-    'shields',
-  ];
+  s.cities[1].buildings = ['forge'];
+  s.technologies.enemy = ['tribe', 'mining', 'basic_metalworking', 'ironworking'];
   refreshKnowledge(s);
   const c = nextAICommand(s);
   assert.equal(c.type, 'upgradeUnit');
@@ -151,11 +144,7 @@ test('a partially built facility chain waits at its best town instead of spendin
   refreshKnowledge(s);
   const c = nextDevelopmentCommand(observe(s, 'enemy'));
   assert.ok(
-    !(
-      c.type === 'build' &&
-      c.city === 'second' &&
-      ['forge', 'iron_forge', 'steelworks'].includes(c.building)
-    ),
+    !(c.type === 'build' && c.city === 'second' && c.building === 'forge'),
     JSON.stringify(c)
   );
   apply(s, c);

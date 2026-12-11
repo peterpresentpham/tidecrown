@@ -88,7 +88,7 @@ function plan(s: State): Command {
           (Number(a.p.capture) * 100 + a.p.damage + a.p.fortDamage - a.p.retaliation)
       );
     if (attacks.length) {
-      if (u.type === 'crossbow' && hasTech(s, owner, 'marksman') && !u.moved && u.stance !== 'aim')
+      if (u.type === 'crossbow' && hasTech(s, owner, 'crossbows') && !u.moved && u.stance !== 'aim')
         return { type: 'stance', unit: u.id, stance: 'aim' };
       return { type: 'attack', unit: u.id, to: attacks[0].id };
     }
@@ -98,7 +98,7 @@ function plan(s: State): Command {
           isVisible(s, owner, id) &&
           distance(tileAt(s, u.tile), tileAt(s, id)) <= UNITS[u.type].range + 1
       );
-      if (!u.deployed && near && hasTech(s, owner, 'siege_logistics'))
+      if (!u.deployed && near && hasTech(s, owner, 'trebuchets'))
         return { type: 'stance', unit: u.id, stance: 'deploy' };
       if (u.deployed) return { type: 'stance', unit: u.id, stance: 'pack' };
     }

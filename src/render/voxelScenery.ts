@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 
-import { Grid, meshGrid, random, TEAM, VOXEL } from './voxelGrid';
+import { Grid, meshGrid, random, TEAM, TEAM_DARK, VOXEL } from './voxelGrid';
 
 const C = {
   grass: '#7fae55',
@@ -77,8 +77,10 @@ function gable(
     const lo = z0 - 1 + k,
       hi = z0 + d - k;
     if (lo > hi) break;
+    // Faction roofs alternate shingle rows so a large team-coloured area still reads as tiles.
+    const row = roof === TEAM && k % 2 ? TEAM_DARK : roof;
     for (let x = x0 - 1; x <= x0 + w; x++) {
-      g.set(x, y0 + k, lo, roof).set(x, y0 + k, hi, roof);
+      g.set(x, y0 + k, lo, row).set(x, y0 + k, hi, row);
       if (hi - lo <= 1) g.set(x, y0 + k, lo, ridge).set(x, y0 + k, hi, ridge);
     }
     for (let z = lo + 1; z < hi; z++) {
@@ -118,7 +120,7 @@ function house(g: Grid, x: number, z: number, w: number, d: number, h: number, r
       1,
       C.window
     );
-  gable(g, x0, h, z0, w, d, roof, C.plaster, C.roofDark);
+  gable(g, x0, h, z0, w, d, roof, C.plaster, roof === TEAM ? TEAM_DARK : C.roofDark);
   return g;
 }
 
@@ -330,7 +332,7 @@ function crates() {
 
 function banner(g: Grid, x: number, y: number, z: number, height = 5) {
   g.box(x, y, z, 1, height, 1, C.woodDark);
-  g.box(x + 1, y + height - 3, z, 3, 2, 1, TEAM);
+  g.box(x + 1, y + height - 4, z, 4, 3, 1, TEAM).box(x + 4, y + height - 4, z, 1, 1, 1, TEAM_DARK);
 }
 
 function town(level: 1 | 2 | 3) {
@@ -341,10 +343,10 @@ function town(level: 1 | 2 | 3) {
     g.box(-1, 0, 3, 2, 4, 1, C.woodDark)
       .box(-4, 3, 3, 1, 2, 1, C.window)
       .box(3, 3, 3, 1, 2, 1, C.window);
-    gable(g, -6, 6, -4, 12, 8, C.thatch, C.wood, C.thatchDark);
+    gable(g, -6, 6, -4, 12, 8, TEAM, C.wood, TEAM_DARK);
     g.box(-7, 6, 4, 14, 1, 1, TEAM);
     g.box(3, 0, -3, 3, 13, 3, C.woodDark).box(2, 13, -4, 5, 1, 5, C.plank);
-    pyramid(g, 4, 14, -2, 5, C.thatch);
+    pyramid(g, 4, 14, -2, 5, TEAM);
     banner(g, 4, 16, -2, 3);
   } else if (level === 2) {
     // Stone keep and a hall.
@@ -355,15 +357,16 @@ function town(level: 1 | 2 | 3) {
       .box(-6, 6, 2, 1, 2, 1, C.window)
       .box(0, 6, 2, 1, 2, 1, C.window);
     g.box(-7, 8, 2, 9, 1, 1, TEAM);
-    house(g, 4, 3, 6, 7, 5, C.roof);
-    banner(g, -3, 10, -2, 5);
+    house(g, 4, 3, 6, 7, 5, TEAM);
+    pyramid(g, -3, 10, -2, 7, TEAM);
+    banner(g, -3, 14, -2, 5);
   } else {
     // Castle: tall keep, four turrets with faction roofs, a curtain front.
     g.box(-5, 0, -5, 10, 13, 10, C.stone).box(-5, 0, -5, 10, 2, 10, C.stoneDark);
     g.box(-5, 10, 4, 10, 1, 1, TEAM);
     g.box(-1, 0, 4, 2, 5, 1, C.woodDark);
     for (const x of [-3, 2]) g.box(x, 7, 4, 1, 2, 1, C.window);
-    pyramid(g, 0, 13, 0, 10, C.slate);
+    pyramid(g, 0, 13, 0, 10, TEAM);
     for (const [x, z] of [
       [-7, -7],
       [6, -7],
@@ -371,7 +374,7 @@ function town(level: 1 | 2 | 3) {
       [6, 6],
     ]) {
       cbox(g, x, 0, z, 4, 10, 4, C.stone);
-      pyramid(g, x, 10, z, 6, TEAM);
+      pyramid(g, x, 10, z, 6, TEAM_DARK);
     }
     g.box(-6, 0, 6, 12, 5, 1, C.stone);
     for (let x = -6; x < 6; x += 2) g.set(x, 5, 6, C.stone);
@@ -384,7 +387,7 @@ function town(level: 1 | 2 | 3) {
 function archery() {
   // Workshop shed with a straw target and a faction pennant.
   const g = new Grid();
-  house(g, -2, -1, 7, 6, 5, C.roofDark);
+  house(g, -2, -1, 7, 6, 5, TEAM);
   g.box(-6, 3, 2, 1, 1, 1, TEAM);
   g.box(4, 0, 2, 1, 4, 1, C.woodDark);
   cbox(g, 4, 4, 3, 5, 5, 1, C.hay).box(3, 5, 3, 3, 3, 1, TEAM).set(4, 6, 3, C.sail);
@@ -411,7 +414,7 @@ function storage() {
   const g = new Grid();
   g.box(-4, 0, -4, 8, 5, 8, C.roofDark).box(-4, 0, -4, 8, 1, 8, C.stoneDark);
   g.box(-1, 0, 3, 3, 4, 1, C.plank).box(-1, 1, 3, 3, 1, 1, C.woodDark);
-  gable(g, -4, 5, -4, 8, 8, C.slate, C.roofDark);
+  gable(g, -4, 5, -4, 8, 8, TEAM, C.roofDark, TEAM_DARK);
   g.box(-4, 4, 4, 8, 1, 1, TEAM);
   cbox(g, 5, 0, 1, 3, 2, 3, C.hay);
   return g;
@@ -437,7 +440,7 @@ function tower() {
 function windmill() {
   const g = new Grid();
   cbox(g, 0, 0, 0, 5, 7, 4, C.plaster);
-  pyramid(g, 0, 7, 0, 5, C.thatch);
+  pyramid(g, 0, 7, 0, 5, TEAM);
   g.box(0, 0, 1, 1, 2, 1, C.woodDark);
   // Sails on the front, in a faction-tipped cross.
   for (let i = 1; i <= 5; i++)
@@ -464,6 +467,20 @@ function stoneWall() {
   const g = new Grid().box(-10, 0, -1, 21, 5, 2, C.stone).box(-10, 0, -1, 21, 1, 2, C.stoneDark);
   for (let x = -10; x <= 10; x += 2) g.box(x, 5, -1, 1, 1, 2, C.stone);
   g.box(-1, 2, 1, 3, 2, 1, TEAM);
+  return g;
+}
+
+/** Near-side wall (facing the camera): knee-high with a gateway so garrisons stay visible. */
+function gateWall(stone: boolean) {
+  const g = new Grid();
+  for (let x = -10; x <= 10; x++) {
+    if (Math.abs(x) <= 2) continue;
+    const post = Math.abs(x) === 3;
+    const h = post ? 6 : stone ? 3 : 3 + (x & 1);
+    const color = stone ? (x & 1 ? C.stone : C.stoneDark) : x & 1 ? C.wood : C.plank;
+    g.box(x, 0, stone ? -1 : 0, 1, h, stone ? 2 : 1, post ? C.woodDark : color);
+    if (post) g.box(x, 6, 0, 1, 1, 1, TEAM);
+  }
   return g;
 }
 
@@ -501,7 +518,7 @@ function ruin() {
 
 function blacksmith() {
   const g = new Grid();
-  house(g, -1, -1, 8, 6, 5, C.slate);
+  house(g, -1, -1, 8, 6, 5, TEAM);
   g.box(2, 0, -3, 2, 11, 2, C.stoneDark).set(2, 11, -3, C.iron);
   // Open forge with glowing coals and an anvil out front.
   g.box(-4, 0, 3, 3, 2, 2, C.stoneDark).box(-3, 2, 3, 1, 1, 1, C.glow);
@@ -519,7 +536,7 @@ function sawmill() {
     [3, 2],
   ])
     g.box(x, 0, z, 1, 5, 1, C.woodDark);
-  gable(g, -4, 5, -3, 8, 6, C.thatch, C.woodDark, C.thatchDark);
+  gable(g, -4, 5, -3, 8, 6, TEAM, C.woodDark, TEAM_DARK);
   g.box(-4, 1, -1, 8, 1, 2, C.wood).box(0, 2, -2, 1, 3, 1, C.iron);
   logs().cells.forEach((color, key) => {
     const [x, y, z] = key.split(',').map(Number);
@@ -533,7 +550,7 @@ function stable() {
   const g = new Grid();
   g.box(-5, 0, -4, 10, 5, 6, C.wood).box(-5, 0, -4, 10, 1, 6, C.stoneDark);
   for (let x = -4; x < 5; x += 3) g.box(x, 0, 1, 2, 3, 1, C.woodDark);
-  gable(g, -5, 5, -4, 10, 6, C.roofDark, C.wood, C.roof);
+  gable(g, -5, 5, -4, 10, 6, TEAM, C.wood, TEAM_DARK);
   g.box(-5, 4, 2, 10, 1, 1, TEAM);
   cbox(g, 4, 0, 4, 3, 2, 2, C.hay);
   for (let x = -5; x <= 2; x += 3) g.box(x, 0, 4, 1, 3, 1, C.woodDark);
@@ -758,6 +775,8 @@ const MODELS: Record<string, () => Model | Grid> = {
   windmill,
   wall: palisade,
   wall_stone: stoneWall,
+  wall_gate: () => gateWall(false),
+  wall_stone_gate: () => gateWall(true),
   port,
   ruin,
   blacksmith,

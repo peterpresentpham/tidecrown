@@ -98,7 +98,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
   if (opening === 'pressure' && s.round <= 5) {
     const c = ordered(
       own.length < 3 ? recruit(['clubman']) : null,
-      research('shields'),
+      research('basic_metalworking'),
       own.filter((u) => u.type === 'archer').length < 2 ? recruit(['archer']) : null
     );
     if (c) return c;
@@ -108,7 +108,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
     const c = ordered(
       research('basic_woodworking'),
       !cities.some((c) => hasBuilding(c, 'lumber')) ? build('lumber') : null,
-      research('basic_agriculture'),
+      research('tribe'),
       !cities.some((c) => hasBuilding(c, 'farm')) ? build('farm') : null,
       research('recon')
     );
@@ -116,7 +116,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
     return { type: 'end' };
   }
   for (const [needed, tech, id] of [
-    [net.food < 3, 'basic_agriculture', 'farm'],
+    [net.food < 3, 'tribe', 'farm'],
     [net.wood < 3, 'basic_woodworking', 'lumber'],
     [net.gold < 5 && s.round > 6, 'commerce', 'market'],
   ] as const)
@@ -138,18 +138,14 @@ export function openingDevelopment(s: State, opening: Opening): Command {
       return c ?? { type: 'end' };
     }
     if (!own.some((u) => u.type === 'transport')) {
-      const c = ordered(research('transports'), recruit(['transport']));
+      const c = ordered(research('naval'), recruit(['transport']));
       return c ?? { type: 'end' };
     }
     if (
       (navy.loaded || navy.threatened) &&
       !own.some((u) => u.type === 'warship' || u.type === 'heavy_warship')
     ) {
-      const c = ordered(
-        research('warships'),
-        !cities.some((c) => hasBuilding(c, 'shipyard')) ? build('shipyard') : null,
-        recruit(['warship'])
-      );
+      const c = ordered(research('sailing'), recruit(['warship']));
       return c ?? { type: 'end' };
     }
   }
@@ -164,7 +160,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
   }
   const fronts = own.filter((u) => UNITS[u.type].capture && u.type !== 'scout'),
     ranged = own.filter((u) => UNITS[u.type].range > 1 && !isSiege(u) && !isShip(u));
-  const shieldTech = research('shields');
+  const shieldTech = research('basic_metalworking');
   if (shieldTech) return shieldTech;
   if (fronts.length < 2) {
     const c = recruit(['swordsman', 'shield', 'clubman']);
@@ -179,7 +175,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
   );
   if (c) return c;
   const goal: TechnologyId =
-    opening === 'expansion' ? 'rangers' : opening === 'economy' ? 'heavy_infantry' : 'crossbows';
+    opening === 'expansion' ? 'rangers' : opening === 'economy' ? 'steel' : 'crossbows';
   const advanced = research(goal);
   if (advanced) return advanced;
   const desired: UnitType =
@@ -220,7 +216,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
     if (!own.some((u) => u.type === desired)) return { type: 'end' };
   }
   if (s.round >= 60) {
-    const late = ordered(research('heavy_infantry'), prepare('heavy_infantry'));
+    const late = ordered(research('steel'), prepare('heavy_infantry'));
     if (late) return late;
   }
 
@@ -231,7 +227,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
       (s.cities.some((c) => c.owner && c.owner !== owner && c.fort >= 30) ? 3 : 2)
   ) {
     const c = ordered(
-      research('catapults'),
+      research('siege'),
       !cities.some((c) => hasBuilding(c, 'siege_workshop')) ? build('siege_workshop') : null,
       recruit(['catapult'])
     );
@@ -241,7 +237,7 @@ export function openingDevelopment(s: State, opening: Opening): Command {
   // V2 common midgame: an opening is a starting investment, not a permanent tech lock.
   // A shield-only front cannot indefinitely contest steel armies under the new HP rules.
   if (s.units.some((u) => u.owner !== owner && UNITS[u.type].armor >= 3)) {
-    const counter = ordered(research('swords'), prepare('swordsman'));
+    const counter = ordered(research('ironworking'), prepare('swordsman'));
     if (counter) return counter;
   }
   // One specialised branch per opening, without blocking any other technology.

@@ -47,9 +47,9 @@ export function UnitActions({
     check('rest', { type: 'rest', unit: unit.id });
     if (unit.type === 'shield') check('guard', { type: 'stance', unit: unit.id, stance: 'guard' });
     if (unit.type === 'pikeman') check('brace', { type: 'stance', unit: unit.id, stance: 'brace' });
-    if (unit.type === 'crossbow' && hasTech(state, 'player', 'marksman'))
+    if (unit.type === 'crossbow' && hasTech(state, 'player', 'crossbows'))
       check('aim', { type: 'stance', unit: unit.id, stance: 'aim' });
-    if (UNITS[unit.type].class === 'siege' && hasTech(state, 'player', 'siege_logistics'))
+    if (UNITS[unit.type].class === 'siege' && hasTech(state, 'player', 'trebuchets'))
       check(unit.deployed ? 'pack' : 'deploy', {
         type: 'stance',
         unit: unit.id,
@@ -91,8 +91,8 @@ export function UnitActions({
     unit.hp < UNITS[unit.type].hp ||
     ['shield', 'pikeman', 'paladin', 'engineer', 'transport'].includes(unit.type) ||
     unit.aboard ||
-    (unit.type === 'crossbow' && hasTech(state, 'player', 'marksman')) ||
-    (UNITS[unit.type].class === 'siege' && hasTech(state, 'player', 'siege_logistics'));
+    (unit.type === 'crossbow' && hasTech(state, 'player', 'crossbows')) ||
+    (UNITS[unit.type].class === 'siege' && hasTech(state, 'player', 'trebuchets'));
   if (!special && !options.length && !nearShip) return null;
   const price =
     upgrade && options.includes(upgrade as UnitType)
@@ -153,10 +153,10 @@ export function UnitActions({
       {unit.type === 'pikeman' &&
         button('Dựng thương', { type: 'stance', unit: unit.id, stance: 'brace' })}
       {unit.type === 'crossbow' &&
-        hasTech(state, 'player', 'marksman') &&
+        hasTech(state, 'player', 'crossbows') &&
         button('Ngắm bắn', { type: 'stance', unit: unit.id, stance: 'aim' })}
       {UNITS[unit.type].class === 'siege' &&
-        hasTech(state, 'player', 'siege_logistics') &&
+        hasTech(state, 'player', 'trebuchets') &&
         button(unit.deployed ? 'Thu máy' : 'Triển khai', {
           type: 'stance',
           unit: unit.id,
